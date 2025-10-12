@@ -58,7 +58,7 @@ class CityManager {
     // Отображение полного списка городов
     renderCityList(data) {
         const html = `
-            <div class="d-flex justify-content-between align-items-center mb-4">
+            <div class="d-flex justify-content-between align-items-center mb-4 fade-in">
                 <h1><i class="fas fa-city"></i> Cities</h1>
                 <div>
                     <button class="btn btn-primary me-2" onclick="cityManager.showCityForm()">
@@ -70,10 +70,10 @@ class CityManager {
                 </div>
             </div>
 
-            <div class="search-form mb-4">
+            <div class="search-form mb-4 fade-in">
                 <div class="row g-3">
                     <div class="col-md-8">
-                        <input type="text" id="searchInput" class="form-control" 
+                        <input type="text" id="searchInput" class="form-control"
                                value="${this.searchTerm}" placeholder="Search cities by name...">
                     </div>
                     <div class="col-md-4">
@@ -87,11 +87,9 @@ class CityManager {
                 </div>
             </div>
 
-            <div class="table-container">
+            <div class="table-container fade-in">
                 <!-- Таблица будет загружена через renderCityTableOnly -->
             </div>
-
-            ${this.renderSpecialOperations()}
         `;
 
         document.getElementById('app-content').innerHTML = html;
@@ -182,13 +180,13 @@ class CityManager {
                     <li class="page-item ${data.currentPage === 0 ? 'disabled' : ''}">
                         <a class="page-link" href="#" onclick="cityManager.loadCities(${data.currentPage - 1})">Previous</a>
                     </li>
-                    
+
                     ${Array.from({length: data.totalPages}, (_, i) => `
                         <li class="page-item ${i === data.currentPage ? 'active' : ''}">
                             <a class="page-link" href="#" onclick="cityManager.loadCities(${i})">${i + 1}</a>
                         </li>
                     `).join('')}
-                    
+
                     <li class="page-item ${data.currentPage === data.totalPages - 1 ? 'disabled' : ''}">
                         <a class="page-link" href="#" onclick="cityManager.loadCities(${data.currentPage + 1})">Next</a>
                     </li>
@@ -197,55 +195,94 @@ class CityManager {
         `;
     }
 
-    // Специальные операции
-    renderSpecialOperations() {
-        return `
-            <div class="special-operations">
-                <h4><i class="fas fa-tools"></i> Special Operations</h4>
-                <div class="row">
-                    <div class="col-md-6">
-                        <div class="mb-3">
-                            <label class="form-label">Delete cities by climate:</label>
-                            <div class="input-group">
+    // Показать страницу специальных операций
+    showSpecialOperations() {
+        const html = `
+            <div class="d-flex justify-content-between align-items-center mb-4 fade-in">
+                <h1><i class="fas fa-tools"></i> Special Operations</h1>
+                <button class="btn btn-outline-secondary" onclick="cityManager.showCityList()">
+                    <i class="fas fa-arrow-left"></i> Back to Cities
+                </button>
+            </div>
+
+            <div class="row fade-in">
+                <!-- Operation 1: Delete by Climate -->
+                <div class="col-md-6 mb-4">
+                    <div class="card h-100">
+                        <div class="card-header bg-danger text-white">
+                            <i class="fas fa-trash"></i> Delete Cities by Climate
+                        </div>
+                        <div class="card-body">
+                            <p class="card-text">Delete all cities with selected climate type.</p>
+                            <div class="mb-3">
+                                <label class="form-label">Select Climate:</label>
                                 <select id="climateSelect" class="form-select">
                                     <option value="">Select climate...</option>
                                     <option value="RAIN_FOREST">Rain Forest</option>
                                     <option value="TROPICAL_SAVANNA">Tropical Savanna</option>
                                     <option value="OCEANIC">Oceanic</option>
                                 </select>
-                                <button class="btn btn-danger" onclick="cityManager.deleteByClimate()">
-                                    <i class="fas fa-trash"></i> Delete
-                                </button>
                             </div>
-                        </div>
-                    </div>
-                    <div class="col-md-6">
-                        <div class="mb-3">
-                            <button class="btn btn-info" onclick="cityManager.getAverageMeters()">
-                                <i class="fas fa-chart-line"></i> Average Meters Above Sea Level
+                            <button class="btn btn-danger w-100 btn-operation" onclick="cityManager.deleteByClimate()">
+                                <i class="fas fa-trash"></i> Delete Cities
                             </button>
                         </div>
                     </div>
                 </div>
-                <div class="row">
-                    <div class="col-md-6">
-                        <div class="mb-3">
-                            <button class="btn btn-warning" onclick="cityManager.getUniqueCarCodes()">
-                                <i class="fas fa-list"></i> Unique Car Codes
+
+                <!-- Operation 2: Average Meters -->
+                <div class="col-md-6 mb-4">
+                    <div class="card h-100">
+                        <div class="card-header bg-info text-white">
+                            <i class="fas fa-chart-line"></i> Average Meters Above Sea Level
+                        </div>
+                        <div class="card-body">
+                            <p class="card-text">Calculate average meters above sea level for all cities.</p>
+                            <button class="btn btn-info w-100 btn-operation" onclick="cityManager.getAverageMeters()">
+                                <i class="fas fa-calculator"></i> Calculate Average
                             </button>
                         </div>
                     </div>
-                    <div class="col-md-6">
-                        <div class="mb-3">
-                            <button class="btn btn-success" onclick="cityManager.calculateDistances()">
+                </div>
+
+                <!-- Operation 3: Unique Car Codes -->
+                <div class="col-md-6 mb-4">
+                    <div class="card h-100">
+                        <div class="card-header bg-warning text-white">
+                            <i class="fas fa-list"></i> Unique Car Codes
+                        </div>
+                        <div class="card-body">
+                            <p class="card-text">Get list of all unique car codes in the database.</p>
+                            <button class="btn btn-warning w-100 btn-operation" onclick="cityManager.getUniqueCarCodes()">
+                                <i class="fas fa-car"></i> Get Car Codes
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Operation 4: Calculate Distances -->
+                <div class="col-md-6 mb-4">
+                    <div class="card h-100">
+                        <div class="card-header bg-success text-white">
+                            <i class="fas fa-route"></i> Calculate Distances
+                        </div>
+                        <div class="card-body">
+                            <p class="card-text">Calculate distances between cities with maximum area and population.</p>
+                            <button class="btn btn-success w-100 btn-operation" onclick="cityManager.calculateDistances()">
                                 <i class="fas fa-route"></i> Calculate Distances
                             </button>
                         </div>
                     </div>
                 </div>
-                <div id="operationResult" class="operation-result" style="display: none;"></div>
+            </div>
+
+            <!-- Fixed Results Section -->
+            <div class="fixed-bottom p-3" style="z-index: 1050;">
+                <div id="specialOperationResult" class="operation-result" style="display: none; max-width: 500px; margin: 0 auto;"></div>
             </div>
         `;
+
+        document.getElementById('app-content').innerHTML = html;
     }
 
     // Показать детали города
@@ -265,7 +302,7 @@ class CityManager {
     // Рендер деталей города
     renderCityDetail(city) {
         const html = `
-            <div class="d-flex justify-content-between align-items-center mb-4">
+            <div class="d-flex justify-content-between align-items-center mb-4 fade-in">
                 <h1><i class="fas fa-city"></i> ${this.escapeHtml(city.name)}</h1>
                 <div>
                     <button class="btn btn-warning me-2" onclick="cityManager.editCity(${city.id})">
@@ -277,7 +314,7 @@ class CityManager {
                 </div>
             </div>
 
-            <div class="detail-container">
+            <div class="detail-container fade-in">
                 <div class="detail-section">
                     <h5><i class="fas fa-info-circle"></i> Basic Information</h5>
                     <div class="row">
@@ -420,7 +457,7 @@ class CityManager {
             <div class="modal-body">
                 <form id="cityForm" onsubmit="event.preventDefault(); cityManager.saveCity()">
                     <input type="hidden" id="cityId" value="${isEdit ? city.id : ''}">
-                    
+
                     <!-- Basic Information -->
                     <div class="form-section mb-4">
                         <h5><i class="fas fa-info-circle"></i> Basic Information</h5>
@@ -428,7 +465,7 @@ class CityManager {
                             <div class="col-md-6">
                                 <div class="mb-3">
                                     <label for="name" class="form-label">City Name *</label>
-                                    <input type="text" class="form-control" id="name" 
+                                    <input type="text" class="form-control" id="name"
                                            value="${isEdit ? this.escapeHtml(city.name) : ''}" required>
                                     <div class="invalid-feedback" id="nameError"></div>
                                 </div>
@@ -436,7 +473,7 @@ class CityManager {
                             <div class="col-md-6">
                                 <div class="mb-3">
                                     <label for="area" class="form-label">Area (km²) *</label>
-                                    <input type="number" class="form-control" id="area" 
+                                    <input type="number" class="form-control" id="area"
                                            value="${isEdit ? city.area : ''}" min="1" required>
                                     <div class="invalid-feedback" id="areaError"></div>
                                 </div>
@@ -446,7 +483,7 @@ class CityManager {
                             <div class="col-md-6">
                                 <div class="mb-3">
                                     <label for="population" class="form-label">Population *</label>
-                                    <input type="number" class="form-control" id="population" 
+                                    <input type="number" class="form-control" id="population"
                                            value="${isEdit ? city.population : ''}" min="1" required>
                                     <div class="invalid-feedback" id="populationError"></div>
                                 </div>
@@ -471,7 +508,7 @@ class CityManager {
                             <div class="col-md-6">
                                 <div class="mb-3">
                                     <label for="coordinatesX" class="form-label">X Coordinate</label>
-                                    <input type="number" step="0.01" class="form-control" id="coordinatesX" 
+                                    <input type="number" step="0.01" class="form-control" id="coordinatesX"
                                            value="${isEdit && city.coordinates ? city.coordinates.x : '0'}" required>
                                     <div class="invalid-feedback" id="coordinatesXError"></div>
                                 </div>
@@ -479,8 +516,8 @@ class CityManager {
                             <div class="col-md-6">
                                 <div class="mb-3">
                                     <label for="coordinatesY" class="form-label">Y Coordinate</label>
-                                    <input type="number" class="form-control" id="coordinatesY" 
-                                           value="${isEdit && city.coordinates ? city.coordinates.y : '0'}" 
+                                    <input type="number" class="form-control" id="coordinatesY"
+                                           value="${isEdit && city.coordinates ? city.coordinates.y : '0'}"
                                            min="-958" required>
                                     <div class="invalid-feedback" id="coordinatesYError"></div>
                                 </div>
@@ -495,14 +532,14 @@ class CityManager {
                             <div class="col-md-6">
                                 <div class="mb-3">
                                     <label for="metersAboveSeaLevel" class="form-label">Meters Above Sea Level</label>
-                                    <input type="number" class="form-control" id="metersAboveSeaLevel" 
+                                    <input type="number" class="form-control" id="metersAboveSeaLevel"
                                            value="${isEdit ? city.metersAboveSeaLevel || '' : ''}">
                                 </div>
                             </div>
                             <div class="col-md-6">
                                 <div class="mb-3">
                                     <label for="carCode" class="form-label">Car Code</label>
-                                    <input type="number" class="form-control" id="carCode" 
+                                    <input type="number" class="form-control" id="carCode"
                                            value="${isEdit ? city.carCode || '' : ''}" min="1" max="1000">
                                     <div class="invalid-feedback" id="carCodeError"></div>
                                 </div>
@@ -538,14 +575,14 @@ class CityManager {
                             <div class="col-md-6">
                                 <div class="mb-3">
                                     <label for="establishmentDate" class="form-label">Establishment Date</label>
-                                    <input type="datetime-local" class="form-control" id="establishmentDate" 
+                                    <input type="datetime-local" class="form-control" id="establishmentDate"
                                            value="${isEdit && city.establishmentDate ? this.formatDateTimeLocal(city.establishmentDate) : ''}">
                                 </div>
                             </div>
                             <div class="col-md-6">
                                 <div class="mb-3">
                                     <label for="governorSelect" class="form-label">Governor</label>
-                                    <select class="form-select" id="governorSelect">
+                                    <select class="form-select" id="governorSelect" style="max-height: 200px; overflow-y: auto;">
                                         <option value="">-- Select Governor --</option>
                                         <!-- Список будет заполнен через JavaScript -->
                                     </select>
@@ -682,11 +719,29 @@ class CityManager {
 
         const modalElement = document.getElementById('governorModal');
         if (modalElement) {
-            const modal = new bootstrap.Modal(modalElement);
+
+            const modal = bootstrap.Modal.getOrCreateInstance(modalElement);
             modal.show();
+
+            modalElement.addEventListener('hidden.bs.modal', () => {
+                this.resetGovernorForm();
+            });
         } else {
             console.error('Governor modal element not found!');
         }
+    }
+
+    resetGovernorForm() {
+        const governorForm = document.getElementById('governorForm');
+        const heightInput = document.getElementById('governorHeightInput');
+        const errorElement = document.getElementById('governorHeightError');
+
+        if (governorForm) governorForm.reset();
+        if (heightInput) {
+            heightInput.classList.remove('is-invalid');
+            heightInput.value = '';
+        }
+        if (errorElement) errorElement.textContent = '';
     }
 
     // Создать нового губернатора
@@ -694,7 +749,6 @@ class CityManager {
         const heightInput = document.getElementById('governorHeightInput');
         const height = parseFloat(heightInput.value);
 
-        // Валидация
         if (!height || height <= 0) {
             heightInput.classList.add('is-invalid');
             document.getElementById('governorHeightError').textContent = 'Height must be greater than 0';
@@ -704,18 +758,21 @@ class CityManager {
         try {
             const response = await fetch('/api/humans', {
                 method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                },
+                headers: {'Content-Type': 'application/json'},
                 body: JSON.stringify({ height: height })
             });
 
             if (response.ok) {
                 const governor = await response.json();
-                bootstrap.Modal.getInstance(document.getElementById('governorModal')).hide();
+
+                const modalElement = document.getElementById('governorModal');
+                const modal = bootstrap.Modal.getInstance(modalElement);
+                if (modal) {
+                    modal.hide();
+                }
+
                 this.showOperationResult(`Governor created successfully! ID: ${governor.id}`, true);
 
-                // Обновить список губернаторов в форме города, если она открыта
                 if (document.getElementById('cityModal').classList.contains('show')) {
                     await this.loadGovernorsForCityForm();
                 }
@@ -827,7 +884,11 @@ class CityManager {
     async deleteByClimate() {
         const climate = document.getElementById('climateSelect').value;
         if (!climate) {
-            this.showOperationResult('Please select a climate', false);
+            this.showOperationResult('Please select a climate', false, true);
+            return;
+        }
+
+        if (!confirm(`Are you sure you want to delete all cities with climate: ${climate}? This action cannot be undone!`)) {
             return;
         }
 
@@ -839,15 +900,17 @@ class CityManager {
             });
             const result = await response.json();
 
-            this.showOperationResult(result.message, result.success);
+            this.showOperationResult(result.message, result.success, true);
             if (result.success) {
-                // Обновляем только таблицу
-                setTimeout(async () => {
-                    await this.loadCities(0, true);
-                }, 1000);
+                // Обновляем только таблицу если мы на главной странице
+                if (!document.querySelector('.special-operations')) {
+                    setTimeout(async () => {
+                        await this.loadCities(0, true);
+                    }, 1000);
+                }
             }
         } catch (error) {
-            this.showOperationResult('Error: ' + error.message, false);
+            this.showOperationResult('Error: ' + error.message, false, true);
         }
     }
 
@@ -855,9 +918,9 @@ class CityManager {
         try {
             const response = await fetch(`${this.baseUrl}/special/average-meters`);
             const result = await response.json();
-            this.showOperationResult(result.message, result.success);
+            this.showOperationResult(result.message, result.success, true);
         } catch (error) {
-            this.showOperationResult('Error: ' + error.message, false);
+            this.showOperationResult('Error: ' + error.message, false, true);
         }
     }
 
@@ -866,9 +929,9 @@ class CityManager {
             const response = await fetch(`${this.baseUrl}/special/unique-car-codes`);
             const result = await response.json();
             const codes = result.carCodes ? result.carCodes.join(', ') : 'None';
-            this.showOperationResult(result.message + ': ' + codes, result.success);
+            this.showOperationResult(result.message + ': ' + codes, result.success, true);
         } catch (error) {
-            this.showOperationResult('Error: ' + error.message, false);
+            this.showOperationResult('Error: ' + error.message, false, true);
         }
     }
 
@@ -884,15 +947,15 @@ class CityManager {
 
             let message = '';
             if (areaResult.success) {
-                message += `Distance to city with max area: ${areaResult.distance.toFixed(2)}<br>`;
+                message += `<strong>Distance to city with max area:</strong> ${areaResult.distance.toFixed(2)} units<br>`;
             }
             if (populationResult.success) {
-                message += `Distance from origin to city with max population: ${populationResult.distance.toFixed(2)}`;
+                message += `<strong>Distance from origin to city with max population:</strong> ${populationResult.distance.toFixed(2)} units`;
             }
 
-            this.showOperationResult(message, areaResult.success && populationResult.success);
+            this.showOperationResult(message, areaResult.success && populationResult.success, true);
         } catch (error) {
-            this.showOperationResult('Error calculating distances: ' + error.message, false);
+            this.showOperationResult('Error calculating distances: ' + error.message, false, true);
         }
     }
 
@@ -989,16 +1052,31 @@ class CityManager {
         `;
     }
 
-    showOperationResult(message, isSuccess) {
-        const resultDiv = document.getElementById('operationResult');
+    showOperationResult(message, isSuccess, isSpecialOperation = false) {
+        const resultDiv = isSpecialOperation ?
+            document.getElementById('specialOperationResult') :
+            document.getElementById('operationResult');
+
         if (resultDiv) {
             resultDiv.className = `operation-result ${isSuccess ? 'success' : 'error'}`;
             resultDiv.innerHTML = message;
             resultDiv.style.display = 'block';
 
-            setTimeout(() => {
-                resultDiv.style.display = 'none';
-            }, 5000);
+            // Убираем автоматическое скрытие - теперь сообщение будет видно до следующего действия
+            // setTimeout(() => {
+            //     resultDiv.style.display = 'none';
+            // }, 5000);
+        }
+    }
+
+    // Метод для скрытия результатов (вызывается при новом действии)
+    hideOperationResult(isSpecialOperation = false) {
+        const resultDiv = isSpecialOperation ?
+            document.getElementById('specialOperationResult') :
+            document.getElementById('operationResult');
+
+        if (resultDiv) {
+            resultDiv.style.display = 'none';
         }
     }
 
