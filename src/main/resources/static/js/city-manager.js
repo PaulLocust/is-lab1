@@ -989,14 +989,14 @@ class CityManager {
                 // Подписываемся на обновления городов
                 this.stompClient.subscribe('/topic/city-updates', async (message) => {
                     try {
-                        const data = JSON.parse(message.body);
-                        console.log('WebSocket message received:', data);
+                        console.log('WebSocket message received, updating table...');
 
-                        if (data.type === 'city_updated') {
-                            // Обновляем только таблицу, не всю страницу
-                            await this.loadCities(0, true);
-                            this.showOperationResult('City data was updated by another user', true);
+                        await this.loadCities(this.currentPage, true);
+
+                        if (!this.isOwnUpdate) {
+                            this.showOperationResult('Cities list was updated', true);
                         }
+
                     } catch (e) {
                         console.error('Error processing WebSocket message:', e);
                     }
