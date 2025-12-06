@@ -16,7 +16,6 @@ class CityManager {
         await this.loadCities();
     }
 
-    // Загрузка списка городов
     async loadCities(page = 0, updateOnlyTable = false) {
         if (!updateOnlyTable) {
             this.showLoading();
@@ -55,7 +54,6 @@ class CityManager {
         }
     }
 
-    // Отображение полного списка городов
     renderCityList(data) {
         const html = `
             <div class="d-flex justify-content-between align-items-center mb-4 fade-in">
@@ -88,17 +86,14 @@ class CityManager {
             </div>
 
             <div class="table-container fade-in">
-                <!-- Таблица будет загружена через renderCityTableOnly -->
+                <!-- Table will be loaded via renderCityTableOnly -->
             </div>
         `;
 
         document.getElementById('app-content').innerHTML = html;
-
-        // Рендерим таблицу отдельно
         this.renderCityTableOnly(data);
     }
 
-    // Рендеринг только таблицы городов
     renderCityTableOnly(data) {
         const tableHtml = `
             <div class="table-responsive">
@@ -132,17 +127,14 @@ class CityManager {
             ${this.renderPagination(data)}
         `;
 
-        // Находим контейнер таблицы и обновляем только его
         const tableContainer = document.querySelector('.table-container');
         if (tableContainer) {
             tableContainer.innerHTML = tableHtml;
         } else {
-            // Если контейнера нет, перезагружаем всю страницу
             this.renderCityList(data);
         }
     }
 
-    // Рендер строки города в таблице
     renderCityRow(city) {
         return `
             <tr>
@@ -170,7 +162,6 @@ class CityManager {
         `;
     }
 
-    // Пагинация
     renderPagination(data) {
         if (data.totalPages <= 1) return '';
 
@@ -195,7 +186,6 @@ class CityManager {
         `;
     }
 
-    // Показать страницу специальных операций
     showSpecialOperations() {
         const html = `
             <div class="d-flex justify-content-between align-items-center mb-4 fade-in">
@@ -206,7 +196,6 @@ class CityManager {
             </div>
 
             <div class="row fade-in">
-                <!-- Operation 1: Delete by Climate -->
                 <div class="col-md-6 mb-4">
                     <div class="card h-100">
                         <div class="card-header bg-danger text-white">
@@ -230,7 +219,6 @@ class CityManager {
                     </div>
                 </div>
 
-                <!-- Operation 2: Average Meters -->
                 <div class="col-md-6 mb-4">
                     <div class="card h-100">
                         <div class="card-header bg-info text-white">
@@ -245,7 +233,6 @@ class CityManager {
                     </div>
                 </div>
 
-                <!-- Operation 3: Unique Car Codes -->
                 <div class="col-md-6 mb-4">
                     <div class="card h-100">
                         <div class="card-header bg-warning text-white">
@@ -260,7 +247,6 @@ class CityManager {
                     </div>
                 </div>
 
-                <!-- Operation 4: Calculate Distances -->
                 <div class="col-md-6 mb-4">
                     <div class="card h-100">
                         <div class="card-header bg-success text-white">
@@ -276,7 +262,6 @@ class CityManager {
                 </div>
             </div>
 
-            <!-- Fixed Results Section -->
             <div class="fixed-bottom p-3" style="z-index: 1050;">
                 <div id="specialOperationResult" class="operation-result" style="display: none; max-width: 500px; margin: 0 auto;"></div>
             </div>
@@ -285,7 +270,6 @@ class CityManager {
         document.getElementById('app-content').innerHTML = html;
     }
 
-    // Показать детали города
     async showCityDetail(id) {
         this.showLoading();
         try {
@@ -299,7 +283,6 @@ class CityManager {
         }
     }
 
-    // Рендер деталей города
     renderCityDetail(city) {
         const html = `
             <div class="d-flex justify-content-between align-items-center mb-4 fade-in">
@@ -370,7 +353,7 @@ class CityManager {
                         <div class="col-md-6">
                             <div class="mb-3">
                                 <span class="detail-label">Y Coordinate:</span>
-                                <span class="detail-value">${city.coordinates.y}</span>
+                                <span class="detail-value">${city.coordinates.y.toFixed(2)}</span>
                             </div>
                         </div>
                     </div>
@@ -436,11 +419,9 @@ class CityManager {
         document.getElementById('app-content').innerHTML = html;
     }
 
-    // Показать форму создания/редактирования города
     async showCityForm(city = null) {
         const isEdit = city !== null;
 
-        // Загружаем доступные климаты
         let climates = [];
         try {
             const response = await fetch(`${this.baseUrl}/climates`);
@@ -458,7 +439,6 @@ class CityManager {
                 <form id="cityForm" onsubmit="event.preventDefault(); cityManager.saveCity()">
                     <input type="hidden" id="cityId" value="${isEdit ? city.id : ''}">
 
-                    <!-- Basic Information -->
                     <div class="form-section mb-4">
                         <h5><i class="fas fa-info-circle"></i> Basic Information</h5>
                         <div class="row">
@@ -501,31 +481,31 @@ class CityManager {
                         </div>
                     </div>
 
-                    <!-- Coordinates -->
                     <div class="form-section mb-4">
                         <h5><i class="fas fa-map-marker-alt"></i> Coordinates</h5>
                         <div class="row">
                             <div class="col-md-6">
                                 <div class="mb-3">
-                                    <label for="coordinatesX" class="form-label">X Coordinate</label>
-                                    <input type="number" step="0.01" class="form-control" id="coordinatesX"
+                                    <label for="coordinatesX" class="form-label">X Coordinate (long)</label>
+                                    <input type="number" step="1" class="form-control" id="coordinatesX"
                                            value="${isEdit && city.coordinates ? city.coordinates.x : '0'}" required>
+                                    <small class="form-text text-muted">Integer number</small>
                                     <div class="invalid-feedback" id="coordinatesXError"></div>
                                 </div>
                             </div>
                             <div class="col-md-6">
                                 <div class="mb-3">
-                                    <label for="coordinatesY" class="form-label">Y Coordinate</label>
-                                    <input type="number" class="form-control" id="coordinatesY"
-                                           value="${isEdit && city.coordinates ? city.coordinates.y : '0'}"
-                                           min="-958" required>
+                                    <label for="coordinatesY" class="form-label">Y Coordinate (float)</label>
+                                    <input type="number" step="0.01" class="form-control" id="coordinatesY"
+                                           value="${isEdit && city.coordinates ? city.coordinates.y : '0.0'}"
+                                           min="-958.99" required>
+                                    <small class="form-text text-muted">Float number</small>
                                     <div class="invalid-feedback" id="coordinatesYError"></div>
                                 </div>
                             </div>
                         </div>
                     </div>
 
-                    <!-- Additional Information -->
                     <div class="form-section mb-4">
                         <h5><i class="fas fa-chart-bar"></i> Additional Information</h5>
                         <div class="row">
@@ -548,8 +528,8 @@ class CityManager {
                         <div class="row">
                             <div class="col-md-6">
                                 <div class="mb-3">
-                                    <label for="climate" class="form-label">Climate</label>
-                                    <select class="form-select" id="climate">
+                                    <label for="climate" class="form-label">Climate *</label>
+                                    <select class="form-select" id="climate" required>
                                         <option value="">Select climate...</option>
                                         ${climates.map(climate => `
                                             <option value="${climate}" ${isEdit && city.climate === climate ? 'selected' : ''}>
@@ -557,17 +537,19 @@ class CityManager {
                                             </option>
                                         `).join('')}
                                     </select>
+                                    <div class="invalid-feedback" id="climateError">Climate is required</div>
                                 </div>
                             </div>
                             <div class="col-md-6">
                                 <div class="mb-3">
-                                    <label for="standardOfLiving" class="form-label">Standard of Living</label>
-                                    <select class="form-select" id="standardOfLiving">
+                                    <label for="standardOfLiving" class="form-label">Standard of Living *</label>
+                                    <select class="form-select" id="standardOfLiving" required>
                                         <option value="">Select standard of living...</option>
                                         <option value="HIGH" ${isEdit && city.standardOfLiving === 'HIGH' ? 'selected' : ''}>High</option>
                                         <option value="LOW" ${isEdit && city.standardOfLiving === 'LOW' ? 'selected' : ''}>Low</option>
                                         <option value="VERY_LOW" ${isEdit && city.standardOfLiving === 'VERY_LOW' ? 'selected' : ''}>Very Low</option>
                                     </select>
+                                    <div class="invalid-feedback" id="standardOfLivingError">Standard of Living is required</div>
                                 </div>
                             </div>
                         </div>
@@ -581,11 +563,12 @@ class CityManager {
                             </div>
                             <div class="col-md-6">
                                 <div class="mb-3">
-                                    <label for="governorSelect" class="form-label">Governor</label>
-                                    <select class="form-select" id="governorSelect" style="max-height: 200px; overflow-y: auto;">
+                                    <label for="governorSelect" class="form-label">Governor *</label>
+                                    <select class="form-select" id="governorSelect" style="max-height: 200px; overflow-y: auto;" required>
                                         <option value="">-- Select Governor --</option>
                                         <!-- Список будет заполнен через JavaScript -->
                                     </select>
+                                    <div class="invalid-feedback" id="governorError">Governor is required</div>
                                     <small class="form-text text-muted">
                                         <a href="#" onclick="cityManager.showCreateGovernorModal()">Create new governor</a>
                                     </small>
@@ -609,10 +592,8 @@ class CityManager {
         const modal = new bootstrap.Modal(document.getElementById('cityModal'));
         modal.show();
 
-        // Загружаем список губернаторов после показа модального окна
         setTimeout(() => {
             this.loadGovernorsForCityForm().then(() => {
-                // Устанавливаем выбранного губернатора при редактировании
                 if (isEdit && city.governor && city.governor.id) {
                     const select = document.getElementById('governorSelect');
                     if (select) {
@@ -620,53 +601,142 @@ class CityManager {
                     }
                 }
             });
+            this.setupFormValidation();
         }, 100);
     }
 
-    // Сохранить город
     async saveCity() {
         this.clearErrors();
         this.isOwnUpdate = true;
 
+        // Собираем данные формы
         const formData = {
-            name: document.getElementById('name').value,
+            name: document.getElementById('name').value.trim(),
             area: parseInt(document.getElementById('area').value),
             population: parseInt(document.getElementById('population').value),
             coordinates: {
-                x: parseFloat(document.getElementById('coordinatesX').value),
-                y: parseInt(document.getElementById('coordinatesY').value)
+                x: parseInt(document.getElementById('coordinatesX').value),
+                y: parseFloat(document.getElementById('coordinatesY').value)
             }
         };
+
+        // Проверяем обязательные поля
+        const errors = [];
+
+        if (!formData.name || formData.name.trim() === '') {
+            errors.push('City name is required');
+            this.showFieldError('name', 'City name is required');
+        }
+
+        if (!formData.area || formData.area <= 0) {
+            errors.push('Area must be greater than 0');
+            this.showFieldError('area', 'Area must be greater than 0');
+        }
+
+        if (!formData.population || formData.population <= 0) {
+            errors.push('Population must be greater than 0');
+            this.showFieldError('population', 'Population must be greater than 0');
+        }
+
+        // Проверка координат
+        if (!formData.coordinates) {
+            errors.push('Coordinates are required');
+        } else {
+            // X должно быть целым числом
+            const xInt = parseInt(formData.coordinates.x);
+            if (isNaN(xInt)) {
+                errors.push('X coordinate must be an integer');
+                this.showFieldError('coordinatesX', 'X coordinate must be an integer');
+            } else {
+                // Проверяем границы для X
+                if (xInt > 554) {
+                    errors.push('X coordinate cannot exceed 554');
+                    this.showFieldError('coordinatesX', 'X coordinate cannot exceed 554');
+                }
+                formData.coordinates.x = xInt; // Сохраняем как целое число
+            }
+
+            // Y должно быть числом с плавающей точкой
+            const yFloat = parseFloat(formData.coordinates.y);
+            if (isNaN(yFloat)) {
+                errors.push('Y coordinate must be a number');
+                this.showFieldError('coordinatesY', 'Y coordinate must be a number');
+            } else {
+                // Проверяем границы для Y
+                if (yFloat <= -959) {
+                    errors.push('Y coordinate must be greater than -959');
+                    this.showFieldError('coordinatesY', 'Y coordinate must be greater than -959');
+                }
+                formData.coordinates.y = yFloat; // Сохраняем как float
+            }
+        }
+
+        // ПРОВЕРКА КЛИМАТА (ОБЯЗАТЕЛЬНОЕ ПОЛЕ)
+        const climate = document.getElementById('climate').value;
+        if (!climate) {
+            errors.push('Climate is required');
+            this.showFieldError('climate', 'Climate is required');
+        } else {
+            formData.climate = climate;
+        }
+
+        // ПРОВЕРКА СТАНДАРТА ЖИЗНИ (ОБЯЗАТЕЛЬНОЕ ПОЛЕ)
+        const standardOfLiving = document.getElementById('standardOfLiving').value;
+        if (!standardOfLiving) {
+            errors.push('Standard of living is required');
+            this.showFieldError('standardOfLiving', 'Standard of living is required');
+        } else {
+            formData.standardOfLiving = standardOfLiving;
+        }
+
+        // ПРОВЕРКА ГУБЕРНАТОРА (ОБЯЗАТЕЛЬНОЕ ПОЛЕ)
+        const governorId = document.getElementById('governorSelect').value;
+        if (!governorId) {
+            errors.push('Governor is required');
+            this.showFieldError('governorSelect', 'Governor is required');
+        } else {
+            formData.governor = { id: parseInt(governorId) };
+        }
+
+        // Если есть ошибки валидации, останавливаем
+        if (errors.length > 0) {
+            this.showCityValidationErrors(errors);
+            return;
+        }
 
         // Опциональные поля
         const capital = document.getElementById('capital').value;
         if (capital !== '') formData.capital = capital === 'true';
 
         const metersAboveSeaLevel = document.getElementById('metersAboveSeaLevel').value;
-        if (metersAboveSeaLevel) formData.metersAboveSeaLevel = parseInt(metersAboveSeaLevel);
+        if (metersAboveSeaLevel) {
+            const meters = parseInt(metersAboveSeaLevel);
+            if (!isNaN(meters) && meters > 0) {
+                formData.metersAboveSeaLevel = meters;
+            }
+        }
 
         const carCode = document.getElementById('carCode').value;
-        if (carCode) formData.carCode = parseInt(carCode);
-
-        const climate = document.getElementById('climate').value;
-        if (climate) formData.climate = climate;
-
-        const standardOfLiving = document.getElementById('standardOfLiving').value;
-        if (standardOfLiving) formData.standardOfLiving = standardOfLiving;
+        if (carCode) {
+            const code = parseInt(carCode);
+            if (!isNaN(code) && code > 0 && code <= 1000) {
+                formData.carCode = code;
+            }
+        }
 
         const establishmentDate = document.getElementById('establishmentDate').value;
         if (establishmentDate) formData.establishmentDate = establishmentDate + ':00';
-
-        const governorId = document.getElementById('governorSelect').value;
-        if (governorId) {
-            formData.governor = { id: parseInt(governorId) };
-        }
 
         const id = document.getElementById('cityId').value;
         const url = id ? `${this.baseUrl}/${id}` : this.baseUrl;
         const method = id ? 'PUT' : 'POST';
 
         try {
+            const submitBtn = document.querySelector('#cityForm button[type="submit"]');
+            const originalText = submitBtn.innerHTML;
+            submitBtn.disabled = true;
+            submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Saving...';
+
             const response = await fetch(url, {
                 method: method,
                 headers: {
@@ -677,30 +747,262 @@ class CityManager {
 
             const result = await response.json();
 
+            submitBtn.disabled = false;
+            submitBtn.innerHTML = originalText;
+
             if (response.ok) {
                 bootstrap.Modal.getInstance(document.getElementById('cityModal')).hide();
-                this.showOperationResult('City ' + (id ? 'updated' : 'created') + ' successfully!', true);
 
-                // Обновляем только таблицу
+                const message = id ? 'City updated successfully!' : 'City created successfully!';
+                this.showOperationResult(message, true);
+
                 await this.loadCities(0, true);
                 this.notifyUpdate();
             } else {
-                // Обработка ошибок валидации
                 if (result.errors) {
                     this.displayValidationErrors(result.errors);
+                    this.showCityFormError('Please fix errors in the form');
                 } else {
-                    this.showOperationResult(result.error || 'Error saving city', false);
+                    this.handleCitySaveError(result.error || 'Error saving city');
                 }
             }
         } catch (error) {
-            this.showOperationResult('Error saving city: ' + error.message, false);
+            const submitBtn = document.querySelector('#cityForm button[type="submit"]');
+            if (submitBtn) {
+                submitBtn.disabled = false;
+                submitBtn.innerHTML = id ? '<i class="fas fa-save"></i> Update City' : '<i class="fas fa-save"></i> Create City';
+            }
+
+            this.showCityFormError('Network or server error: ' + error.message);
         }
     }
 
-    // Показать модальное окно создания губернатора
-    showCreateGovernorModal() {
-        console.log('showCreateGovernorModal called');
+    validateCityForm(formData) {
+        const errors = [];
 
+        if (!formData.name || formData.name.trim() === '') {
+            errors.push('City name is required');
+        }
+
+        if (!formData.area || formData.area <= 0) {
+            errors.push('Area must be greater than 0');
+        }
+
+        if (!formData.population || formData.population <= 0) {
+            errors.push('Population must be greater than 0');
+        }
+
+        if (!formData.coordinates) {
+            errors.push('Coordinates are required');
+        } else {
+            if (formData.coordinates.x > 554) {
+                errors.push('X coordinate cannot exceed 554');
+            }
+            if (formData.coordinates.y <= -959) {
+                errors.push('Y coordinate must be greater than -959');
+            }
+        }
+
+        const climate = document.getElementById('climate').value;
+        const standardOfLiving = document.getElementById('standardOfLiving').value;
+
+        if (climate && !['RAIN_FOREST', 'TROPICAL_SAVANNA', 'OCEANIC'].includes(climate)) {
+            errors.push('Invalid climate type');
+        }
+
+        if (standardOfLiving && !['HIGH', 'LOW', 'VERY_LOW'].includes(standardOfLiving)) {
+            errors.push('Invalid standard of living');
+        }
+
+        const carCodeInput = document.getElementById('carCode').value;
+        if (carCodeInput) {
+            const carCode = parseInt(carCodeInput);
+            if (carCode <= 0 || carCode > 1000) {
+                errors.push('Car code must be between 1 and 1000');
+            }
+        }
+
+        return errors;
+    }
+
+    showCityValidationErrors(errors) {
+        const errorContainer = document.createElement('div');
+        errorContainer.className = 'alert alert-danger mt-3';
+        errorContainer.innerHTML = `
+            <h6><i class="fas fa-exclamation-triangle"></i> Validation errors:</h6>
+            <ul class="mb-0 ps-3">
+                ${errors.map(error => `<li>${error}</li>`).join('')}
+            </ul>
+        `;
+
+        const oldError = document.querySelector('#cityForm .alert-danger');
+        if (oldError) {
+            oldError.remove();
+        }
+
+        const formButtons = document.querySelector('#cityForm .d-flex.justify-content-end');
+        if (formButtons) {
+            formButtons.parentNode.insertBefore(errorContainer, formButtons);
+        } else {
+            document.getElementById('cityForm').appendChild(errorContainer);
+        }
+
+        errorContainer.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+
+    showCityFormError(message) {
+        const errorContainer = document.createElement('div');
+        errorContainer.className = 'alert alert-danger mt-3';
+        errorContainer.innerHTML = `
+            <i class="fas fa-exclamation-triangle"></i> ${message}
+        `;
+
+        const oldError = document.querySelector('#cityForm .alert-danger');
+        if (oldError) {
+            oldError.remove();
+        }
+
+        const formButtons = document.querySelector('#cityForm .d-flex.justify-content-end');
+        if (formButtons) {
+            formButtons.parentNode.insertBefore(errorContainer, formButtons);
+        } else {
+            document.getElementById('cityForm').appendChild(errorContainer);
+        }
+
+        errorContainer.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+
+    handleCitySaveError(errorMessage) {
+        let userMessage = errorMessage;
+
+        if (errorMessage.includes('уже существует')) {
+            if (errorMessage.includes('названием')) {
+                const cityName = errorMessage.match(/'([^']+)'/)?.[1] || '';
+                userMessage = `City with name "${cityName}" already exists. Please choose a different name.`;
+            } else if (errorMessage.includes('Высота над уровнем моря')) {
+                const height = errorMessage.match(/\d+/)?.[0] || '';
+                userMessage = `Height above sea level ${height} m is already used by another city. Each city must have unique height.`;
+            } else if (errorMessage.includes('Код автомобиля')) {
+                const code = errorMessage.match(/\d+/)?.[0] || '';
+                userMessage = `Car code ${code} is already used in this climate zone. Codes must be unique within climate.`;
+            } else if (errorMessage.includes('губернатор')) {
+                userMessage = 'This governor already manages another city. Governor can manage only one city.';
+            }
+        } else if (errorMessage.includes('Губернатор с ID')) {
+            userMessage = 'Selected governor not found. Please select existing governor or create new one.';
+        }
+
+        this.showCityFormError(userMessage);
+    }
+
+    displayValidationErrors(errors) {
+        for (const [field, message] of Object.entries(errors)) {
+            const errorElement = document.getElementById(field + 'Error');
+            const inputElement = document.getElementById(field);
+
+            if (errorElement && inputElement) {
+                errorElement.textContent = message;
+                inputElement.classList.add('is-invalid');
+
+                inputElement.addEventListener('input', () => {
+                    inputElement.classList.remove('is-invalid');
+                    errorElement.textContent = '';
+                }, { once: true });
+            }
+        }
+
+        this.showCityFormError('Please fix highlighted errors in the form');
+    }
+
+    clearErrors() {
+        document.querySelectorAll('.is-invalid').forEach(el => {
+            el.classList.remove('is-invalid');
+        });
+
+        document.querySelectorAll('.invalid-feedback').forEach(el => {
+            el.textContent = '';
+        });
+
+        document.querySelectorAll('#cityForm .alert-danger').forEach(el => {
+            el.remove();
+        });
+    }
+
+    setupFormValidation() {
+        const nameInput = document.getElementById('name');
+        if (nameInput) {
+            nameInput.addEventListener('blur', () => {
+                if (!nameInput.value.trim()) {
+                    this.showFieldError('name', 'City name is required');
+                }
+            });
+        }
+
+        const areaInput = document.getElementById('area');
+        if (areaInput) {
+            areaInput.addEventListener('blur', () => {
+                const value = parseInt(areaInput.value);
+                if (!value || value <= 0) {
+                    this.showFieldError('area', 'Area must be greater than 0');
+                }
+            });
+        }
+
+        const populationInput = document.getElementById('population');
+        if (populationInput) {
+            populationInput.addEventListener('blur', () => {
+                const value = parseInt(populationInput.value);
+                if (!value || value <= 0) {
+                    this.showFieldError('population', 'Population must be greater than 0');
+                }
+            });
+        }
+
+        const coordXInput = document.getElementById('coordinatesX');
+        if (coordXInput) {
+            coordXInput.addEventListener('blur', () => {
+                const value = parseFloat(coordXInput.value);
+                if (value > 554) {
+                    this.showFieldError('coordinatesX', 'X coordinate cannot exceed 554');
+                }
+            });
+        }
+
+        const coordYInput = document.getElementById('coordinatesY');
+        if (coordYInput) {
+            coordYInput.addEventListener('blur', () => {
+                const value = parseInt(coordYInput.value);
+                if (value <= -959) {
+                    this.showFieldError('coordinatesY', 'Y coordinate must be greater than -959');
+                }
+            });
+        }
+
+        const carCodeInput = document.getElementById('carCode');
+        if (carCodeInput) {
+            carCodeInput.addEventListener('blur', () => {
+                const value = carCodeInput.value;
+                if (value) {
+                    const code = parseInt(value);
+                    if (code <= 0 || code > 1000) {
+                        this.showFieldError('carCode', 'Car code must be between 1 and 1000');
+                    }
+                }
+            });
+        }
+    }
+
+    showFieldError(fieldId, message) {
+        const input = document.getElementById(fieldId);
+        const errorElement = document.getElementById(fieldId + 'Error');
+
+        if (input && errorElement) {
+            input.classList.add('is-invalid');
+            errorElement.textContent = message;
+        }
+    }
+
+    showCreateGovernorModal() {
         const governorForm = document.getElementById('governorForm');
         const heightInput = document.getElementById('governorHeightInput');
 
@@ -719,7 +1021,6 @@ class CityManager {
 
         const modalElement = document.getElementById('governorModal');
         if (modalElement) {
-
             const modal = bootstrap.Modal.getOrCreateInstance(modalElement);
             modal.show();
 
@@ -744,7 +1045,6 @@ class CityManager {
         if (errorElement) errorElement.textContent = '';
     }
 
-    // Создать нового губернатора
     async createGovernor() {
         const heightInput = document.getElementById('governorHeightInput');
         const height = parseFloat(heightInput.value);
@@ -785,7 +1085,6 @@ class CityManager {
         }
     }
 
-    // Загрузить список губернаторов для формы города
     async loadGovernorsForCityForm() {
         try {
             const response = await fetch('/api/humans');
@@ -808,30 +1107,6 @@ class CityManager {
         }
     }
 
-    // Отображение ошибок валидации
-    displayValidationErrors(errors) {
-        for (const [field, message] of Object.entries(errors)) {
-            const errorElement = document.getElementById(field + 'Error');
-            const inputElement = document.getElementById(field);
-
-            if (errorElement && inputElement) {
-                errorElement.textContent = message;
-                inputElement.classList.add('is-invalid');
-            }
-        }
-    }
-
-    // Очистка ошибок
-    clearErrors() {
-        document.querySelectorAll('.is-invalid').forEach(el => {
-            el.classList.remove('is-invalid');
-        });
-        document.querySelectorAll('.invalid-feedback').forEach(el => {
-            el.textContent = '';
-        });
-    }
-
-    // Редактировать город
     async editCity(id) {
         try {
             const response = await fetch(`${this.baseUrl}/${id}`);
@@ -844,14 +1119,12 @@ class CityManager {
         }
     }
 
-    // Удалить город
     deleteCity(id) {
         this.cityToDelete = id;
         const modal = new bootstrap.Modal(document.getElementById('deleteModal'));
         modal.show();
     }
 
-    // Подтверждение удаления
     async confirmDelete() {
         if (!this.cityToDelete) return;
 
@@ -866,7 +1139,6 @@ class CityManager {
                 bootstrap.Modal.getInstance(document.getElementById('deleteModal')).hide();
                 this.showOperationResult('City deleted successfully!', true);
 
-                // Обновляем только таблицу
                 await this.loadCities(0, true);
                 this.notifyUpdate();
             } else {
@@ -880,7 +1152,6 @@ class CityManager {
         }
     }
 
-    // Специальные операции
     async deleteByClimate() {
         const climate = document.getElementById('climateSelect').value;
         if (!climate) {
@@ -902,7 +1173,6 @@ class CityManager {
 
             this.showOperationResult(result.message, result.success, true);
             if (result.success) {
-                // Обновляем только таблицу если мы на главной странице
                 if (!document.querySelector('.special-operations')) {
                     setTimeout(async () => {
                         await this.loadCities(0, true);
@@ -959,25 +1229,23 @@ class CityManager {
         }
     }
 
-    // Поиск и сортировка
     search() {
         this.searchTerm = document.getElementById('searchInput').value;
-        this.loadCities(0); // Полная перезагрузка, так как меняется поисковый запрос
+        this.loadCities(0);
     }
 
     clearSearch() {
         this.searchTerm = '';
         document.getElementById('searchInput').value = '';
-        this.loadCities(0); // Полная перезагрузка
+        this.loadCities(0);
     }
 
     sort(field) {
         this.sortDir = this.sortBy === field && this.sortDir === 'asc' ? 'desc' : 'asc';
         this.sortBy = field;
-        this.loadCities(this.currentPage, true); // Обновляем только таблицу
+        this.loadCities(this.currentPage, true);
     }
 
-    // WebSocket для реальных обновлений
     connectWebSocket() {
         try {
             const socket = new SockJS('/ws');
@@ -986,17 +1254,15 @@ class CityManager {
             this.stompClient.connect({}, (frame) => {
                 console.log('WebSocket connected: ', frame);
 
-                // Подписываемся на обновления городов
                 this.stompClient.subscribe('/topic/city-updates', async (message) => {
                     try {
                         const data = JSON.parse(message.body);
                         console.log('WebSocket message received:', data);
 
-                        if (data.type === 'city_updated') {
-                            // Обновляем только таблицу, не всю страницу
-                            await this.loadCities(0, true);
-                            this.showOperationResult('City data was updated by another user', true);
-                        }
+                        //if (data.type === 'city_updated') {
+                        //    await this.loadCities(0, true);
+                        //    this.showOperationResult('City data was updated by another user', true);
+                        //}
                     } catch (e) {
                         console.error('Error processing WebSocket message:', e);
                     }
@@ -1026,7 +1292,6 @@ class CityManager {
         }
     }
 
-    // Вспомогательные методы
     showCityList() {
         this.loadCities();
     }
@@ -1057,19 +1322,40 @@ class CityManager {
             document.getElementById('specialOperationResult') :
             document.getElementById('operationResult');
 
-        if (resultDiv) {
+        if (!resultDiv) {
+            const newResultDiv = document.createElement('div');
+            newResultDiv.id = isSpecialOperation ? 'specialOperationResult' : 'operationResult';
+            newResultDiv.className = `operation-result ${isSuccess ? 'success' : 'error'}`;
+            newResultDiv.innerHTML = `
+                <div class="alert ${isSuccess ? 'alert-success' : 'alert-danger'} alert-dismissible fade show" role="alert">
+                    <i class="fas ${isSuccess ? 'fa-check-circle' : 'fa-exclamation-triangle'} me-2"></i>
+                    ${message}
+                    <button type="button" class="btn-close" onclick="this.parentElement.parentElement.style.display='none'"></button>
+                </div>
+            `;
+            newResultDiv.style.display = 'block';
+            document.getElementById('app-content').insertBefore(newResultDiv, document.getElementById('app-content').firstChild);
+        } else {
             resultDiv.className = `operation-result ${isSuccess ? 'success' : 'error'}`;
-            resultDiv.innerHTML = message;
+            resultDiv.innerHTML = `
+                <div class="alert ${isSuccess ? 'alert-success' : 'alert-danger'} alert-dismissible fade show" role="alert">
+                    <i class="fas ${isSuccess ? 'fa-check-circle' : 'fa-exclamation-triangle'} me-2"></i>
+                    ${message}
+                    <button type="button" class="btn-close" onclick="this.parentElement.parentElement.style.display='none'"></button>
+                </div>
+            `;
             resultDiv.style.display = 'block';
+        }
 
-            // Убираем автоматическое скрытие - теперь сообщение будет видно до следующего действия
-            // setTimeout(() => {
-            //     resultDiv.style.display = 'none';
-            // }, 5000);
+        if (isSuccess) {
+            setTimeout(() => {
+                if (resultDiv) {
+                    resultDiv.style.display = 'none';
+                }
+            }, 5000);
         }
     }
 
-    // Метод для скрытия результатов (вызывается при новом действии)
     hideOperationResult(isSpecialOperation = false) {
         const resultDiv = isSpecialOperation ?
             document.getElementById('specialOperationResult') :
@@ -1090,5 +1376,674 @@ class CityManager {
         if (!dateTimeString) return '';
         const date = new Date(dateTimeString);
         return date.toISOString().slice(0, 16);
+    }
+
+    showImportSection() {
+        this.clearImportResults();
+
+        const html = `
+            <div class="d-flex justify-content-between align-items-center mb-4 fade-in">
+                <h1><i class="fas fa-file-import"></i> Import Cities</h1>
+                <div>
+                    <button class="btn btn-outline-primary me-2" onclick="cityManager.showImportHistory()">
+                        <i class="fas fa-history"></i> Import History
+                    </button>
+                    <button class="btn btn-outline-secondary" onclick="cityManager.showCityList()">
+                        <i class="fas fa-arrow-left"></i> Back to Cities
+                    </button>
+                </div>
+            </div>
+
+            <div class="row fade-in">
+                <div class="col-md-8 mx-auto">
+                    <div class="card">
+                        <div class="card-header bg-primary text-white">
+                            <i class="fas fa-file-csv"></i> Import Cities from CSV
+                        </div>
+                        <div class="card-body">
+                            <p>Import cities from CSV file. File must follow the template format.</p>
+                            
+                            <div class="mb-4">
+                                <h6><i class="fas fa-download"></i> Download Template</h6>
+                                <p class="text-muted small">
+                                    Download CSV template for correct file format.
+                                </p>
+                                <button class="btn btn-outline-primary" onclick="cityManager.downloadTemplate()">
+                                    <i class="fas fa-download"></i> Download CSV Template
+                                </button>
+                            </div>
+
+                            <hr>
+
+                            <form id="importForm" enctype="multipart/form-data">
+                                <div class="mb-3">
+                                    <label for="csvFile" class="form-label">Select CSV File *</label>
+                                    <input class="form-control" type="file" id="csvFile" accept=".csv" required>
+                                    <div class="form-text">
+                                        Only CSV files. Max size: 10MB
+                                    </div>
+                                </div>
+                                
+                                <div class="alert alert-warning">
+                                    <h6><i class="fas fa-exclamation-triangle"></i> Important:</h6>
+                                    <ul class="mb-0 small">
+                                        <li><strong>Required fields:</strong> name, coordinates, area, population, climate, standard of living</li>
+                                        <li><strong>Separator:</strong> semicolon (;)</li>
+                                        <li><strong>Unique:</strong> city names, heights above sea level must be unique</li>
+                                    </ul>
+                                </div>
+
+                                <div id="importProgressContainer" style="display: none;">
+                                    <div class="mb-3">
+                                        <div class="d-flex justify-content-between">
+                                            <small>Import progress</small>
+                                            <small id="importProgressPercent">0%</small>
+                                        </div>
+                                        <div class="progress" style="height: 10px;">
+                                            <div id="importProgressBar" class="progress-bar progress-bar-striped progress-bar-animated" 
+                                                 role="progressbar" style="width: 0%;"></div>
+                                        </div>
+                                        <div id="importProgressText" class="text-center text-muted small mt-1"></div>
+                                    </div>
+                                </div>
+
+                                <div class="d-grid gap-2">
+                                    <button type="submit" class="btn btn-success btn-lg" id="importButton">
+                                        <i class="fas fa-upload"></i> Import Cities
+                                    </button>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="mt-4" id="importResultContainer">
+                <div id="importResult" style="display: none;"></div>
+            </div>
+        `;
+
+        document.getElementById('app-content').innerHTML = html;
+
+        const importForm = document.getElementById('importForm');
+        if (importForm) {
+            importForm.addEventListener('submit', (e) => {
+                e.preventDefault();
+                this.importCities();
+            });
+        }
+    }
+
+    clearImportResults() {
+        const importResultDiv = document.getElementById('importResult');
+        if (importResultDiv) {
+            importResultDiv.innerHTML = '';
+            importResultDiv.style.display = 'none';
+        }
+    }
+
+    async importCities() {
+        const fileInput = document.getElementById('csvFile');
+        const file = fileInput.files[0];
+
+        if (!file) {
+            this.showImportResult('Please select CSV file', false);
+            return;
+        }
+
+        if (!file.name.toLowerCase().endsWith('.csv')) {
+            this.showImportResult('Only CSV files are supported', false);
+            return;
+        }
+
+        this.showImportProgress(true);
+
+        const formData = new FormData();
+        formData.append('file', file);
+
+        try {
+            this.updateImportProgress(25, 'Uploading file...');
+
+            const response = await fetch('/api/import/cities', {
+                method: 'POST',
+                body: formData
+            });
+
+            this.updateImportProgress(75, 'Processing data...');
+
+            const result = await response.json();
+
+            this.showImportProgress(false);
+
+            if (result.success) {
+                this.handleSuccessfulImport(result);
+            } else {
+                this.handleFailedImport(result);
+            }
+
+        } catch (error) {
+            this.showImportProgress(false);
+            this.handleImportError(error);
+        }
+    }
+
+    handleSuccessfulImport(result) {
+        const importHistory = result.importHistory;
+
+        let message = `
+            <div class="alert alert-success">
+                <div class="d-flex align-items-center">
+                    <i class="fas fa-check-circle fa-2x me-3 text-success"></i>
+                    <div>
+                        <h5 class="mb-1">Import completed successfully</h5>
+                        <p class="mb-0 text-muted">
+                            ${new Date(importHistory.importDate).toLocaleString()}
+                        </p>
+                    </div>
+                </div>
+                <hr>
+                
+                <div class="row">
+                    <div class="col-md-6">
+                        <div class="mb-2">
+                            <strong>File:</strong> ${this.escapeHtml(importHistory.filename)}
+                        </div>
+                        <div class="mb-2">
+                            <strong>Status:</strong> 
+                            <span class="badge bg-success">Success</span>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="mb-2">
+                            <strong>Records processed:</strong> ${importHistory.recordsProcessed}
+                        </div>
+                        <div class="mb-2">
+                            <strong>Cities imported:</strong> ${importHistory.recordsImported}
+                        </div>
+                    </div>
+                </div>
+                
+                ${result.details ? `<p class="mt-2">${result.details}</p>` : ''}
+                
+                <div class="mt-3 d-flex gap-2">
+                    <button class="btn btn-outline-primary btn-sm" 
+                            onclick="cityManager.showImportDetails(${importHistory.id})">
+                        <i class="fas fa-info-circle"></i> Details
+                    </button>
+                    <button class="btn btn-outline-success btn-sm" 
+                            onclick="cityManager.loadCities(0, true)">
+                        <i class="fas fa-eye"></i> Show imported cities
+                    </button>
+                </div>
+            </div>
+        `;
+
+        this.showImportResult(message, true);
+
+        document.getElementById('importForm').reset();
+
+        setTimeout(() => {
+            this.loadCities(0, true);
+        }, 1000);
+    }
+
+    handleFailedImport(result) {
+        const importHistory = result.importHistory;
+        let message = '';
+
+        if (importHistory && importHistory.recordsImported > 0) {
+            const imported = importHistory.recordsImported;
+            const total = importHistory.recordsProcessed;
+            const skipped = total - imported;
+
+            message = `
+                <div class="alert alert-warning">
+                    <div class="d-flex align-items-center">
+                        <i class="fas fa-exclamation-triangle fa-2x me-3 text-warning"></i>
+                        <div>
+                            <h5 class="mb-1">Import completed with warnings</h5>
+                            <p class="mb-0 text-muted">
+                                ${new Date(importHistory.importDate).toLocaleString()}
+                            </p>
+                        </div>
+                    </div>
+                    <hr>
+                    
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="mb-2">
+                                <strong>File:</strong> ${this.escapeHtml(importHistory.filename)}
+                            </div>
+                            <div class="mb-2">
+                                <strong>Status:</strong> 
+                                <span class="badge bg-warning">Partial success</span>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-2">
+                                <strong>Total records:</strong> ${total}
+                            </div>
+                            <div class="mb-2">
+                                <strong>Successfully imported:</strong> ${imported}
+                            </div>
+                            <div class="mb-2">
+                                <strong>Skipped:</strong> ${skipped}
+                            </div>
+                        </div>
+                    </div>
+            `;
+
+            if (result.validationErrors && result.validationErrors.length > 0) {
+                message += `
+                    <hr>
+                    <h6>Errors found:</h6>
+                    <div class="mt-2" style="max-height: 200px; overflow-y: auto;">
+                        <ul class="mb-0 ps-3">
+                            ${result.validationErrors.map(error => `
+                                <li class="mb-1">
+                                    <small>${this.escapeHtml(error)}</small>
+                                </li>
+                            `).join('')}
+                        </ul>
+                    </div>
+                `;
+            }
+
+            message += `
+                    <div class="mt-3 d-flex gap-2">
+                        <button class="btn btn-outline-primary btn-sm" 
+                                onclick="cityManager.showImportDetails(${importHistory.id})">
+                            <i class="fas fa-info-circle"></i> Import details
+                        </button>
+                        <button class="btn btn-outline-success btn-sm" 
+                                onclick="cityManager.loadCities(0, true)">
+                            <i class="fas fa-eye"></i> Show imported cities
+                        </button>
+                    </div>
+                </div>
+            `;
+        } else {
+            message = `
+                <div class="alert alert-danger">
+                    <div class="d-flex align-items-center">
+                        <i class="fas fa-times-circle fa-2x me-3 text-danger"></i>
+                        <div>
+                            <h5 class="mb-1">${result.message || 'Import failed'}</h5>
+                        </div>
+                    </div>
+                    <hr>
+            `;
+
+            if (importHistory && importHistory.errorMessage) {
+                message += `
+                    <h6>Error reasons:</h6>
+                    <div class="mt-2" style="max-height: 200px; overflow-y: auto;">
+                        ${this.formatErrorMessages(importHistory.errorMessage)}
+                    </div>
+                `;
+            } else if (result.error) {
+                message += `
+                    <p><strong>Error:</strong> ${this.escapeHtml(result.error)}</p>
+                `;
+            }
+
+            message += `
+                    <div class="mt-3">
+                        <div class="alert alert-info">
+                            <strong>Recommendations:</strong>
+                            <ul class="mb-0 ps-3">
+                                <li>Check that CSV file matches template</li>
+                                <li>Ensure all required fields are filled</li>
+                                <li>Check uniqueness of values (city names, heights, etc.)</li>
+                            </ul>
+                        </div>
+                    </div>
+                    
+                    <div class="mt-3 d-flex gap-2">
+                        <button class="btn btn-outline-secondary btn-sm" 
+                                onclick="cityManager.downloadTemplate()">
+                            <i class="fas fa-download"></i> Download CSV template
+                        </button>
+                        <button class="btn btn-outline-info btn-sm" 
+                                onclick="cityManager.showImportSection()">
+                            <i class="fas fa-redo"></i> Try again
+                        </button>
+                    </div>
+                </div>
+            `;
+        }
+
+        this.showImportResult(message, false);
+    }
+
+    handleImportError(error) {
+        this.showImportResult(`
+            <div class="alert alert-danger">
+                <div class="d-flex align-items-center">
+                    <i class="fas fa-wifi-slash fa-2x me-3 text-danger"></i>
+                    <div>
+                        <h5 class="mb-1">Connection error</h5>
+                        <p class="mb-0"><strong>Network error:</strong> ${error.message}</p>
+                    </div>
+                </div>
+                <hr>
+                <p>Please check:</p>
+                <ul>
+                    <li>Internet connection</li>
+                    <li>Server availability</li>
+                    <li>File size</li>
+                </ul>
+                <div class="mt-3">
+                    <button class="btn btn-outline-info btn-sm" 
+                            onclick="cityManager.showImportSection()">
+                        <i class="fas fa-redo"></i> Try again
+                    </button>
+                </div>
+            </div>
+        `, false);
+    }
+
+    showImportProgress(show) {
+        const progressContainer = document.getElementById('importProgressContainer');
+        const importButton = document.getElementById('importButton');
+
+        if (progressContainer) {
+            progressContainer.style.display = show ? 'block' : 'none';
+        }
+
+        if (importButton) {
+            importButton.disabled = show;
+            importButton.innerHTML = show ?
+                '<i class="fas fa-spinner fa-spin"></i> Importing...' :
+                '<i class="fas fa-upload"></i> Import Cities';
+        }
+    }
+
+    updateImportProgress(percent, text) {
+        const progressBar = document.getElementById('importProgressBar');
+        const progressPercent = document.getElementById('importProgressPercent');
+        const progressText = document.getElementById('importProgressText');
+
+        if (progressBar) {
+            progressBar.style.width = percent + '%';
+        }
+
+        if (progressPercent) {
+            progressPercent.textContent = percent + '%';
+        }
+
+        if (progressText) {
+            progressText.textContent = text;
+        }
+    }
+
+    showImportResult(message, isSuccess) {
+        const importResultDiv = document.getElementById('importResult');
+        if (importResultDiv) {
+            importResultDiv.innerHTML = message;
+            importResultDiv.style.display = 'block';
+
+            setTimeout(() => {
+                importResultDiv.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            }, 100);
+        }
+    }
+
+    formatErrorMessages(errorMessage) {
+        if (!errorMessage) return '<p>No additional error information</p>';
+
+        const errors = errorMessage.split('; ').filter(err => err.trim() !== '');
+
+        if (errors.length === 0) return `<p>${this.escapeHtml(errorMessage)}</p>`;
+
+        let html = '<ul class="mb-0">';
+
+        errors.forEach((error, index) => {
+            let formattedError = this.escapeHtml(error);
+
+            if (error.includes('Высота над уровнем моря')) {
+                const match = error.match(/Высота над уровнем моря (\d+)/);
+                if (match) {
+                    formattedError = `<strong>Height uniqueness violation:</strong> Value ${match[1]} m is already used by another city. Each city must have unique height above sea level.`;
+                }
+            } else if (error.includes('Город с названием')) {
+                formattedError = `<strong>Duplicate name:</strong> City with this name already exists in the system.`;
+            } else if (error.includes('код автомобиля')) {
+                formattedError = `<strong>Duplicate car code:</strong> This code is already used in this climate zone.`;
+            } else if (error.includes('губернатор')) {
+                formattedError = `<strong>Governor error:</strong> This governor already manages another city.`;
+            }
+
+            html += `<li class="mb-1">${formattedError}</li>`;
+        });
+
+        html += '</ul>';
+        return html;
+    }
+
+    async showImportHistory(page = 0) {
+        this.showLoading();
+
+        try {
+            const response = await fetch(`/api/import/history?page=${page}&size=10`);
+            if (!response.ok) throw new Error('Failed to load import history');
+
+            const data = await response.json();
+            this.renderImportHistory(data);
+        } catch (error) {
+            this.showError('Error loading import history: ' + error.message);
+        }
+    }
+
+    renderImportHistory(data) {
+        const html = `
+            <div class="d-flex justify-content-between align-items-center mb-4 fade-in">
+                <h1><i class="fas fa-history"></i> Import History</h1>
+                <div>
+                    <button class="btn btn-outline-primary me-2" onclick="cityManager.showImportSection()">
+                        <i class="fas fa-file-import"></i> New Import
+                    </button>
+                    <button class="btn btn-outline-secondary" onclick="cityManager.showCityList()">
+                        <i class="fas fa-arrow-left"></i> Back to Cities
+                    </button>
+                </div>
+            </div>
+
+            <div class="table-container fade-in">
+                <div class="table-responsive">
+                    <table class="table table-striped table-hover">
+                        <thead class="table-dark">
+                            <tr>
+                                <th>ID</th>
+                                <th>Filename</th>
+                                <th>Import Date</th>
+                                <th>Status</th>
+                                <th>Processed</th>
+                                <th>Imported</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            ${data.importHistory && data.importHistory.length > 0 ?
+            data.importHistory.map(history => this.renderImportHistoryRow(history)).join('') :
+            `<tr>
+                                    <td colspan="7" class="text-center text-muted py-4">
+                                        <i class="fas fa-inbox fa-2x mb-2"></i><br>
+                                        No import history found
+                                    </td>
+                                </tr>`
+        }
+                        </tbody>
+                    </table>
+                </div>
+                ${this.renderImportHistoryPagination(data)}
+            </div>
+        `;
+
+        document.getElementById('app-content').innerHTML = html;
+    }
+
+    renderImportHistoryRow(history) {
+        const statusBadge = this.getImportStatusBadge(history.status);
+        const importDate = new Date(history.importDate).toLocaleString();
+
+        return `
+            <tr>
+                <td>${history.id}</td>
+                <td>${this.escapeHtml(history.filename)}</td>
+                <td>${importDate}</td>
+                <td>${statusBadge}</td>
+                <td>${history.recordsProcessed || 0}</td>
+                <td>${history.recordsImported || 0}</td>
+                <td>
+                    <button class="btn btn-sm btn-outline-info" 
+                            onclick="cityManager.showImportDetails(${history.id})"
+                            ${history.status === 'IN_PROGRESS' ? 'disabled' : ''}>
+                        <i class="fas fa-info-circle"></i> Details
+                    </button>
+                </td>
+            </tr>
+        `;
+    }
+
+    getImportStatusBadge(status) {
+        const statusConfig = {
+            'COMPLETED': { class: 'bg-success', text: 'Completed', icon: 'fa-check-circle' },
+            'FAILED': { class: 'bg-danger', text: 'Failed', icon: 'fa-times-circle' },
+            'IN_PROGRESS': { class: 'bg-warning', text: 'In Progress', icon: 'fa-spinner fa-spin' }
+        };
+
+        const config = statusConfig[status] || { class: 'bg-secondary', text: status, icon: 'fa-question-circle' };
+        return `<span class="badge ${config.class}"><i class="fas ${config.icon}"></i> ${config.text}</span>`;
+    }
+
+    renderImportHistoryPagination(data) {
+        if (data.totalPages <= 1) return '';
+
+        return `
+            <nav aria-label="Import history pagination">
+                <ul class="pagination justify-content-center">
+                    <li class="page-item ${data.currentPage === 0 ? 'disabled' : ''}">
+                        <a class="page-link" href="#" onclick="cityManager.showImportHistory(${data.currentPage - 1})">
+                            <i class="fas fa-chevron-left"></i> Previous
+                        </a>
+                    </li>
+
+                    ${Array.from({length: data.totalPages}, (_, i) => `
+                        <li class="page-item ${i === data.currentPage ? 'active' : ''}">
+                            <a class="page-link" href="#" onclick="cityManager.showImportHistory(${i})">
+                                ${i + 1}
+                            </a>
+                        </li>
+                    `).join('')}
+
+                    <li class="page-item ${data.currentPage === data.totalPages - 1 ? 'disabled' : ''}">
+                        <a class="page-link" href="#" onclick="cityManager.showImportHistory(${data.currentPage + 1})">
+                            Next <i class="fas fa-chevron-right"></i>
+                        </a>
+                    </li>
+                </ul>
+            </nav>
+        `;
+    }
+
+    async showImportDetails(importId) {
+        try {
+            const response = await fetch(`/api/import/history/${importId}`);
+            if (!response.ok) throw new Error('Failed to load import details');
+
+            const data = await response.json();
+            this.renderImportDetails(data.importHistory);
+        } catch (error) {
+            this.showOperationResult('Error loading import details: ' + error.message, false);
+        }
+    }
+
+    renderImportDetails(importHistory) {
+        const html = `
+            <div class="modal fade" id="importDetailsModal" tabindex="-1">
+                <div class="modal-dialog modal-lg">
+                    <div class="modal-content">
+                        <div class="modal-header">
+                            <h5 class="modal-title">
+                                <i class="fas fa-info-circle"></i> Import Details - ${this.escapeHtml(importHistory.filename)}
+                            </h5>
+                            <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                        </div>
+                        <div class="modal-body">
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <div class="mb-3">
+                                        <strong>Import ID:</strong> ${importHistory.id}
+                                    </div>
+                                    <div class="mb-3">
+                                        <strong>Filename:</strong> ${this.escapeHtml(importHistory.filename)}
+                                    </div>
+                                    <div class="mb-3">
+                                        <strong>Import Date:</strong> ${new Date(importHistory.importDate).toLocaleString()}
+                                    </div>
+                                </div>
+                                <div class="col-md-6">
+                                    <div class="mb-3">
+                                        <strong>Status:</strong> ${this.getImportStatusBadge(importHistory.status)}
+                                    </div>
+                                    <div class="mb-3">
+                                        <strong>Records Processed:</strong> ${importHistory.recordsProcessed || 0}
+                                    </div>
+                                    <div class="mb-3">
+                                        <strong>Records Imported:</strong> ${importHistory.recordsImported || 0}
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            ${importHistory.errorMessage ? `
+                                <div class="alert ${importHistory.status === 'FAILED' ? 'alert-danger' : 'alert-warning'} mt-3">
+                                    <h6>${importHistory.status === 'FAILED' ? 'Error Messages' : 'Validation Warnings'}</h6>
+                                    <div style="max-height: 200px; overflow-y: auto; font-size: 0.9rem;">
+                                        ${this.formatErrorMessages(importHistory.errorMessage)}
+                                    </div>
+                                </div>
+                            ` : ''}
+                        </div>
+                        <div class="modal-footer">
+                            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                                <i class="fas fa-times"></i> Close
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        `;
+
+        document.body.insertAdjacentHTML('beforeend', html);
+        const modal = new bootstrap.Modal(document.getElementById('importDetailsModal'));
+        modal.show();
+
+        document.getElementById('importDetailsModal').addEventListener('hidden.bs.modal', function () {
+            this.remove();
+        });
+    }
+
+    async downloadTemplate() {
+        try {
+            this.showOperationResult('Downloading template...', true);
+
+            const response = await fetch('/api/import/template');
+            if (!response.ok) throw new Error('Failed to download template');
+
+            const blob = await response.blob();
+            const url = window.URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'city_import_template.csv';
+            document.body.appendChild(a);
+            a.click();
+            window.URL.revokeObjectURL(url);
+            document.body.removeChild(a);
+
+            this.showOperationResult('Template downloaded successfully!', true);
+        } catch (error) {
+            this.showOperationResult('Error downloading template: ' + error.message, false);
+        }
     }
 }

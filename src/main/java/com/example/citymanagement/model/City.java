@@ -65,23 +65,26 @@ public class City {
 
     @Enumerated(EnumType.STRING)
     @Column(name = "climate")
+    @NotNull(message = "Climate cannot be null")
     @Schema(description = "Климат города", example = "RAIN_FOREST")
     private Climate climate;
 
     @Enumerated(EnumType.STRING)
     @Column(name = "standard_of_living")
+    @NotNull(message = "Standard of living cannot be null")
     @Schema(description = "Уровень жизни в городе", example = "HIGH")
     private StandardOfLiving standardOfLiving;
 
-    @OneToOne(cascade = CascadeType.ALL, fetch = FetchType.EAGER)
+    @OneToOne(fetch = FetchType.EAGER)
     @JoinColumn(name = "governor_id")
+    @NotNull(message = "Governor cannot be null")
     @Schema(description = "Губернатор города")
     private Human governor;
 
 
     public City() {
         this.creationDate = LocalDateTime.now();
-        this.coordinates = new Coordinates(0.0f, 0L);
+        this.coordinates = new Coordinates(0L, 0.0f);
     }
 
     public Long getId() { return id; }

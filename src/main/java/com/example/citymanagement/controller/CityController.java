@@ -103,7 +103,7 @@ public class CityController {
                 city.setCreationDate(LocalDateTime.now());
             }
 
-            City savedCity = cityService.saveCity(city);
+            City savedCity = cityService.saveCityWithValidation(city);
             return ResponseEntity.status(HttpStatus.CREATED).body(savedCity);
         } catch (Exception e) {
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
@@ -131,7 +131,7 @@ public class CityController {
             }
 
             city.setId(id);
-            City updatedCity = cityService.saveCity(city);
+            City updatedCity = cityService.saveCityWithValidation(city);
             return ResponseEntity.ok(updatedCity);
         } catch (Exception e) {
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)

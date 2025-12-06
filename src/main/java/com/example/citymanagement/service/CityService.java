@@ -4,7 +4,6 @@ import com.example.citymanagement.model.City;
 import com.example.citymanagement.model.Climate;
 import com.example.citymanagement.model.Human;
 import com.example.citymanagement.repository.CityRepository;
-import com.example.citymanagement.service.HumanService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.messaging.simp.SimpMessagingTemplate;
 import org.springframework.data.domain.Page;
@@ -53,20 +52,98 @@ public class CityService {
         return cityRepository.findById(id);
     }
 
+    // Старый метод saveCity (без проверок уникальности) - оставь для обратной совместимости
     public City saveCity(City city) {
         // Обработка губернатора - загружаем полный объект из базы по ID
         if (city.getGovernor() != null && city.getGovernor().getId() != null) {
             Human governor = humanService.getHumanById(city.getGovernor().getId())
-                    .orElse(null);
+                    .orElseThrow(() -> new RuntimeException("Губернатор с ID " + city.getGovernor().getId() + " не найден"));
             city.setGovernor(governor);
+        } else if (city.getGovernor() != null && city.getGovernor().getId() == null) {
+            // Если передан новый губернатор без ID - сохраняем его
+            Human savedGovernor = humanService.saveHuman(city.getGovernor());
+            city.setGovernor(savedGovernor);
         } else {
-            // Если губернатор без ID или null, сбрасываем
+            // Если губернатор null - сбрасываем
             city.setGovernor(null);
         }
 
         City savedCity = cityRepository.save(city);
         notifyCityUpdate("city_updated");
         return savedCity;
+    }
+
+    public City saveCityWithValidation(City city) {
+        Long cityId = city.getId();
+        boolean isNew = cityId == null;
+
+        // Проверка уникальности названия города
+        if (isNew) {
+            if (cityRepository.existsByNameIgnoreCase(city.getName())) {
+                throw new RuntimeException("Город с названием '" + city.getName() + "' уже существует");
+            }
+        } else {
+            if (cityRepository.existsByNameIgnoreCaseAndIdNot(city.getName(), cityId)) {
+                throw new RuntimeException("Город с названием '" + city.getName() + "' уже существует");
+            }
+        }
+
+        // Проверка что губернатор не управляет другим городом
+        if (city.getGovernor() != null && city.getGovernor().getId() != null) {
+            Long governorId = city.getGovernor().getId();
+
+            if (isNew) {
+                // Для нового города: проверяем, что губернатор не управляет ЛЮБЫМ другим городом
+                if (cityRepository.existsByGovernorId(governorId)) {
+                    throw new RuntimeException("Этот губернатор уже управляет другим городом");
+                }
+            } else {
+                // Для существующего города: проверяем, что губернатор не управляет другим городом (кроме текущего)
+                if (cityRepository.existsByGovernorIdAndIdNot(governorId, cityId)) {
+                    throw new RuntimeException("Этот губернатор уже управляет другим городом");
+                }
+            }
+        }
+
+        // Проверка уникальности кода автомобиля в климатическом поясе
+        if (city.getCarCode() != null && city.getClimate() != null) {
+            if (isNew) {
+                if (cityRepository.existsByCarCodeAndClimate(city.getCarCode(), city.getClimate())) {
+                    throw new RuntimeException("Код автомобиля " + city.getCarCode() +
+                            " уже используется в климатическом поясе " + city.getClimate());
+                }
+            } else {
+                if (cityRepository.existsByCarCodeAndClimateAndIdNot(city.getCarCode(), city.getClimate(), cityId)) {
+                    throw new RuntimeException("Код автомобиля " + city.getCarCode() +
+                            " уже используется в климатическом поясе " + city.getClimate());
+                }
+            }
+        }
+
+        // Проверка уникальности высоты над уровнем моря
+        if (city.getMetersAboveSeaLevel() != null) {
+            if (isNew) {
+                if (cityRepository.existsByMetersAboveSeaLevel(city.getMetersAboveSeaLevel())) {
+                    throw new RuntimeException("Высота над уровнем моря " +
+                            city.getMetersAboveSeaLevel() + " уже используется другим городом");
+                }
+            } else {
+                if (cityRepository.existsByMetersAboveSeaLevelAndIdNot(city.getMetersAboveSeaLevel(), cityId)) {
+                    throw new RuntimeException("Высота над уровнем моря " +
+                            city.getMetersAboveSeaLevel() + " уже используется другим городом");
+                }
+            }
+        }
+
+        return saveCity(city);
+    }
+
+    // Вспомогательные методы для проверки уникальности
+    private boolean isCityNameUnique(String name, Long id) {
+        if (id != null) {
+            return !cityRepository.existsByNameIgnoreCaseAndIdNot(name, id);
+        }
+        return !cityRepository.existsByNameIgnoreCase(name);
     }
 
     public void deleteCity(Long id) {
@@ -106,7 +183,6 @@ public class CityService {
         Double distance = cityRepository.calculateDistanceToMaxPopulationCity();
         return distance != null ? distance : 0.0;
     }
-
 
     private void notifyCityUpdate(String message) {
         messagingTemplate.convertAndSend("/topic/city-updates", message);
