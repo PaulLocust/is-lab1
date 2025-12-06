@@ -1259,10 +1259,10 @@ class CityManager {
                         const data = JSON.parse(message.body);
                         console.log('WebSocket message received:', data);
 
-                        //if (data.type === 'city_updated') {
-                        //    await this.loadCities(0, true);
-                        //    this.showOperationResult('City data was updated by another user', true);
-                        //}
+                        if (data.type === 'city_updated') {
+                            await this.loadCities(0, true);
+                            this.showOperationResult('City data was updated', true);
+                        }
                     } catch (e) {
                         console.error('Error processing WebSocket message:', e);
                     }
