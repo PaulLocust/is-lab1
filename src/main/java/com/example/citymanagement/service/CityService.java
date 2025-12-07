@@ -69,6 +69,8 @@ public class CityService {
         }
 
         City savedCity = cityRepository.save(city);
+
+
         notifyCityUpdate("city_updated");
         return savedCity;
     }

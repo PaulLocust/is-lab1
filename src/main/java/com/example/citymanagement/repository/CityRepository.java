@@ -32,25 +32,25 @@ public interface CityRepository extends JpaRepository<City, Long> {
     @Query(value = "SELECT delete_cities_by_climate(?1)", nativeQuery = true)
     Integer deleteCitiesByClimateFunction(String climate);
 
-    // 1. Уникальность названий городов (работает)
+    // 1. Уникальность названий городов
     boolean existsByNameIgnoreCase(String name);
     boolean existsByNameIgnoreCaseAndIdNot(String name, Long id);
 
-    // 2. Губернатор может управлять только одним городом - ИСПРАВЛЕННЫЙ СИНТАКСИС
+    // 2. Губернатор может управлять только одним городом
     @Query("SELECT CASE WHEN COUNT(c) > 0 THEN true ELSE false END FROM City c WHERE c.governor.id = :governorId")
     boolean existsByGovernorId(@Param("governorId") Long governorId);
 
     @Query("SELECT CASE WHEN COUNT(c) > 0 THEN true ELSE false END FROM City c WHERE c.governor.id = :governorId AND c.id != :id")
     boolean existsByGovernorIdAndIdNot(@Param("governorId") Long governorId, @Param("id") Long id);
 
-    // 3. Коды автомобилей уникальны в пределах климатического пояса - ИСПРАВЛЕННЫЙ СИНТАКСИС
+    // 3. Коды автомобилей уникальны в пределах климатического пояса
     @Query("SELECT CASE WHEN COUNT(c) > 0 THEN true ELSE false END FROM City c WHERE c.carCode = :carCode AND c.climate = :climate")
     boolean existsByCarCodeAndClimate(@Param("carCode") Long carCode, @Param("climate") Climate climate);
 
     @Query("SELECT CASE WHEN COUNT(c) > 0 THEN true ELSE false END FROM City c WHERE c.carCode = :carCode AND c.climate = :climate AND c.id != :id")
     boolean existsByCarCodeAndClimateAndIdNot(@Param("carCode") Long carCode, @Param("climate") Climate climate, @Param("id") Long id);
 
-    // 4. Уникальная высота города над уровнем моря (работает)
+    // 4. Уникальная высота города над уровнем моря
     boolean existsByMetersAboveSeaLevel(Long metersAboveSeaLevel);
     boolean existsByMetersAboveSeaLevelAndIdNot(Long metersAboveSeaLevel, Long id);
 }
