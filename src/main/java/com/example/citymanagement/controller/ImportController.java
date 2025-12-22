@@ -163,7 +163,7 @@ public class ImportController {
     public ResponseEntity<String> getCsvTemplate() {
         String template = """
         name;coord_x;coord_y;area;population;establishment_date;capital;meters_above_sea_level;car_code;climate;standard_of_living;governor_height
-        Москва;55;37.6173;2561;12655000;1147-01-01T00:00:00;true;150;77;RAIN_FOREST;HIGH;1.85
+        Москва;55;37.6173;2561;12655000;1147-01-01T00:00:00;true;150;177;RAIN_FOREST;HIGH;1.85
         Санкт-Петербург;59;30.3351;1439;5383000;1703-05-27T00:00:00;false;3;78;OCEANIC;HIGH;1.80
         Новосибирск;55;82.9357;503;1620000;1893-01-01T00:00:00;false;151;54;TROPICAL_SAVANNA;HIGH;1.75
         Екатеринбург;56;60.5975;468;1495000;1723-11-07T00:00:00;false;237;66;RAIN_FOREST;LOW;1.78
