@@ -53,7 +53,7 @@ public class CityService {
         return cityRepository.findById(id);
     }
 
-    // Старый метод saveCity (без проверок уникальности) - оставь для обратной совместимости
+    // Старый метод saveCity (без проверок уникальности)
     public City saveCity(City city) {
         // Обработка губернатора - загружаем полный объект из базы по ID
         if (city.getGovernor() != null && city.getGovernor().getId() != null) {

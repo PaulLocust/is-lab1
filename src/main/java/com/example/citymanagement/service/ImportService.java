@@ -246,7 +246,7 @@ public class ImportService {
                 }
             }
 
-            // 10. Climate (ОБЯЗАТЕЛЬНОЕ по требованиям)
+            // 10. Climate (обязательное)
             if (!fields[9].trim().isEmpty()) {
                 try {
                     Climate climate = Climate.valueOf(fields[9].trim().toUpperCase());
@@ -274,7 +274,7 @@ public class ImportService {
                 return null;
             }
 
-            // 12. Governor Height (ОБЯЗАТЕЛЬНОЕ - губернатор не может быть null)
+            // 12. Governor Height (обязательное - губернатор не может быть null)
             if (!fields[11].trim().isEmpty()) {
                 try {
                     float height = Float.parseFloat(fields[11].trim());
