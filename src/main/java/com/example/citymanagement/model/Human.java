@@ -7,6 +7,11 @@ import jakarta.validation.constraints.DecimalMin;
 @Entity
 @Table(name = "humans")
 @Schema(description = "Модель человека (губернатора)")
+@org.eclipse.persistence.annotations.Cache(
+        type = org.eclipse.persistence.annotations.CacheType.SOFT_WEAK,
+        size = 500,
+        expiry = 600000
+)
 public class Human {
 
     @Id

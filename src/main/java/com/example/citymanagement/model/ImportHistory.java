@@ -33,6 +33,15 @@ public class ImportHistory {
     @Column(name = "error_message", length = 1000)
     private String errorMessage;
 
+    @Column(name = "minio_file_name")
+    private String minioFilename;
+
+    @Column(name = "original_file_name")
+    private String originalFilename;
+
+    @Column(name = "file_size_bytes")
+    private Long fileSize;
+
     // Конструкторы
     public ImportHistory() {
         this.importDate = LocalDateTime.now();
@@ -105,6 +114,42 @@ public class ImportHistory {
 
     public void setErrorMessage(String errorMessage) {
         this.errorMessage = errorMessage;
+    }
+
+    public String getMinioFilename() {
+        return minioFilename;
+    }
+
+    public void setMinioFilename(String minioFilename) {
+        this.minioFilename = minioFilename;
+    }
+
+    public String getOriginalFilename() {
+        return originalFilename;
+    }
+
+    public void setOriginalFilename(String originalFilename) {
+        this.originalFilename = originalFilename;
+    }
+
+    public Long getFileSize() {
+        return fileSize;
+    }
+
+    public void setFileSize(Long fileSize) {
+        this.fileSize = fileSize;
+    }
+
+    public String getFormattedFileSize() {
+        if (fileSize == null) return "N/A";
+
+        if (fileSize < 1024) {
+            return fileSize + " B";
+        } else if (fileSize < 1024 * 1024) {
+            return String.format("%.2f KB", fileSize / 1024.0);
+        } else {
+            return String.format("%.2f MB", fileSize / (1024.0 * 1024.0));
+        }
     }
 
     @Override

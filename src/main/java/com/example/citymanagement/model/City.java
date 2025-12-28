@@ -8,6 +8,21 @@ import java.time.LocalDateTime;
 @Entity
 @Table(name = "cities")
 @Schema(description = "Модель города")
+@org.eclipse.persistence.annotations.Cache(
+        type = org.eclipse.persistence.annotations.CacheType.SOFT_WEAK,
+        size = 1000,
+        expiry = 600000
+)
+@NamedQueries({
+        @NamedQuery(
+                name = "City.findByNameLike",
+                query = "SELECT c FROM City c WHERE c.name LIKE :name",
+                hints = {
+                        @QueryHint(name = "eclipselink.query-results-cache", value = "true"),
+                        @QueryHint(name = "eclipselink.query-results-cache.expiry", value = "300000")
+                }
+        )
+})
 public class City {
 
     @Id

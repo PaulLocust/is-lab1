@@ -1,0 +1,12 @@
+#!/bin/bash
+
+# лицензионный ключ
+LICENSE_KEY="eyJhbGciOiJFUzM4NCIsInR5cCI6IkpXVCJ9.eyJhaWQiOjAsImNhcCI6MCwiaWF0IjoxLjc2NjkzNTc0OTkwNTIwNTQ0ZTksImlzcyI6InN1Ym5ldEBtaW4uaW8iLCJsaWQiOiI1MWVmMzBmMi1iYzNhLTQ1ZmMtYmI2NS1kMmQ4MGVhNTA5YzUiLCJvcmciOiIiLCJwbGFuIjoiRlJFRSIsInN1YiI6InNhcmFuY2hhLnBhc2hhQG1haWwucnUiLCJ0cmlhbCI6ZmFsc2V9.Adb-h_qkPr18FWr3z57ussl-v4MBApFXG08fl8XPWh0BBqXz5knCjHsT1MMDzJ21Et-3XQR1w_RIRU6_GcOXCgOmWFhWlrsp-7fDhJf3k9s9n4aGBVXqS8rJU3Q86Mnl"
+
+# Экспортируем лицензию как переменную окружения
+export MINIO_LICENSE="$LICENSE_KEY"
+export MINIO_ROOT_USER=minioadmin
+export MINIO_ROOT_PASSWORD=minioadmin
+
+echo "Запускаем MinIO..."
+minio server ./minio-data --address ":9001" --console-address ":9002"

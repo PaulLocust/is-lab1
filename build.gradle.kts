@@ -49,6 +49,21 @@ dependencies {
     // Development tools
     developmentOnly("org.springframework.boot:spring-boot-devtools")
     implementation("org.springdoc:springdoc-openapi-starter-webmvc-ui:2.3.0")
+
+    // HikariCP (Connection Pool)
+    implementation("com.zaxxer:HikariCP:5.1.0")
+
+    // MinIO для хранения файлов
+    implementation("io.minio:minio:8.5.2")
+
+    // AOP для логирования
+    implementation("org.springframework.boot:spring-boot-starter-aop")
+
+    // EclipseLink L2 Cache (вместо Infinispan)
+    implementation("org.eclipse.persistence:org.eclipse.persistence.jpa.jpql:4.0.2")
+
+    // Для работы с файлами
+    implementation("commons-io:commons-io:2.15.1")
     
     // Testing
     testImplementation("org.springframework.boot:spring-boot-starter-test")

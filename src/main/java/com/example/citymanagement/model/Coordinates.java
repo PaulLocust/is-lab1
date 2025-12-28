@@ -8,6 +8,11 @@ import jakarta.validation.constraints.Max;
 @Entity
 @Table(name = "coordinates")
 @Schema(description = "Модель координат")
+@org.eclipse.persistence.annotations.Cache(
+        type = org.eclipse.persistence.annotations.CacheType.SOFT_WEAK,
+        size = 500,
+        expiry = 600000
+)
 public class Coordinates {
 
     @Id

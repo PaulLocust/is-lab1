@@ -28,7 +28,15 @@ public class EclipseLinkConfig {
         properties.setProperty("eclipselink.logging.parameters", "true");
         properties.setProperty("eclipselink.ddl-generation", "create-or-extend-tables");
         properties.setProperty("eclipselink.ddl-generation.output-mode", "database");
-        
+
+        // L2 Cache настройки
+        properties.setProperty("eclipselink.cache.shared.default", "true");
+        properties.setProperty("eclipselink.cache.size.default", "1000");
+        properties.setProperty("eclipselink.cache.type.default", "SoftWeak");
+        properties.setProperty("eclipselink.query-results-cache", "true");
+        properties.setProperty("eclipselink.cache-usage", "CheckCacheThenDatabase");
+        properties.setProperty("eclipselink.logging.level.cache", "FINE");
+
         em.setJpaProperties(properties);
         return em;
     }
