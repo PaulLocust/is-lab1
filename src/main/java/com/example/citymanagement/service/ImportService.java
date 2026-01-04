@@ -7,6 +7,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -32,18 +33,17 @@ public class ImportService {
         System.out.println("=== НАЧАЛО ИМПОРТА ===");
         System.out.println("Файл: " + file.getOriginalFilename() + ", размер: " + file.getSize());
 
-        ImportHistory importHistory = new ImportHistory(file.getOriginalFilename());
-        importHistory.setStatus(ImportStatus.IN_PROGRESS);
-        importHistory = importHistoryRepository.save(importHistory);
+        // Создаем запись в истории ДО начала основной транзакции
+        ImportHistory importHistory = createImportHistoryRecord(file);
 
         List<String> errors = new ArrayList<>();
         int processed = 0;
         int imported = 0;
+        List<City> citiesToImport = new ArrayList<>();
 
         try (BufferedReader reader = new BufferedReader(new InputStreamReader(file.getInputStream()))) {
             String line;
             boolean firstLine = true;
-            List<City> citiesToImport = new ArrayList<>();
 
             System.out.println("Чтение файла...");
 
@@ -77,47 +77,71 @@ public class ImportService {
             System.out.println("Городов для импорта: " + citiesToImport.size());
             System.out.println("Ошибок при парсинге: " + errors.size());
 
-            // Сохранение городов в транзакции
+            // Если есть ошибки парсинга - завершаем с ошибкой
             if (!errors.isEmpty()) {
-                System.out.println("Есть ошибки парсинга, пропускаем сохранение");
-            } else if (citiesToImport.isEmpty()) {
+                System.out.println("Есть ошибки парсинга, завершаем импорт");
+                updateImportHistoryWithError(importHistory, processed, 0, errors);
+                return importHistory;
+            }
+
+            if (citiesToImport.isEmpty()) {
                 System.out.println("Нет городов для импорта");
                 errors.add("Нет данных для импорта");
-            } else {
-                System.out.println("Начинаем сохранение городов...");
-                for (City city : citiesToImport) {
-                    try {
-                        System.out.println("Сохранение города: " + city.getName());
-                        cityService.saveCityWithValidation(city);
-                        imported++;
-                        System.out.println("Город сохранен успешно");
-                    } catch (Exception e) {
-                        String errorMsg = "Ошибка сохранения города '" + city.getName() + "': " + e.getMessage();
-                        System.err.println(errorMsg);
-                        errors.add(errorMsg);
+                updateImportHistoryWithError(importHistory, processed, 0, errors);
+                return importHistory;
+            }
+
+            // Проверяем бизнес-ограничения перед сохранением
+            System.out.println("Проверка бизнес-ограничений...");
+            List<String> businessErrors = checkBusinessConstraints(citiesToImport);
+
+            if (!businessErrors.isEmpty()) {
+                System.out.println("Нарушены бизнес-ограничения: " + businessErrors.size() + " ошибок");
+                errors.addAll(businessErrors);
+                updateImportHistoryWithError(importHistory, processed, 0, errors);
+                return importHistory;
+            }
+
+            // Сохранение городов
+            System.out.println("Начинаем сохранение городов...");
+            List<String> saveErrors = new ArrayList<>();
+
+            for (City city : citiesToImport) {
+                try {
+                    System.out.println("Сохранение города: " + city.getName());
+                    // Используем отдельную транзакцию для каждого города
+                    saveCityInSeparateTransaction(city);
+                    imported++;
+                    System.out.println("Город сохранен успешно");
+                } catch (Exception e) {
+                    String errorMsg = "Ошибка сохранения города '" + city.getName() + "': " + e.getMessage();
+                    System.err.println(errorMsg);
+                    saveErrors.add(errorMsg);
+
+                    // Если ошибка связана с бизнес-логикой, прерываем импорт
+                    if (isBusinessLogicError(e)) {
+                        System.out.println("Бизнес-ошибка, прерываем импорт");
+                        break;
                     }
                 }
             }
 
             // Обновление статуса импорта
-            if (errors.isEmpty()) {
+            if (saveErrors.isEmpty() && imported == citiesToImport.size()) {
                 System.out.println("Импорт завершен успешно!");
-                importHistory.setStatus(ImportStatus.COMPLETED);
+                updateImportHistorySuccess(importHistory, processed, imported);
             } else {
-                System.out.println("Импорт завершен с ошибками: " + errors.size());
-                importHistory.setStatus(ImportStatus.FAILED);
-                importHistory.setErrorMessage(String.join("; ", errors.subList(0, Math.min(errors.size(), 3))));
+                System.out.println("Импорт завершен с ошибками: " + saveErrors.size());
+                errors.addAll(saveErrors);
+                updateImportHistoryWithError(importHistory, processed, imported, errors);
             }
 
         } catch (Exception e) {
             System.err.println("Критическая ошибка чтения файла: " + e.getMessage());
             e.printStackTrace();
-            importHistory.setStatus(ImportStatus.FAILED);
-            importHistory.setErrorMessage("Ошибка чтения файла: " + e.getMessage());
+            updateImportHistoryWithError(importHistory, processed, imported,
+                    Collections.singletonList("Критическая ошибка: " + e.getMessage()));
         }
-
-        importHistory.setRecordsProcessed(processed);
-        importHistory.setRecordsImported(imported);
 
         System.out.println("=== РЕЗУЛЬТАТ ИМПОРТА ===");
         System.out.println("Обработано: " + processed);
@@ -126,7 +150,113 @@ public class ImportService {
         System.out.println("Ошибки: " + importHistory.getErrorMessage());
         System.out.println("=== КОНЕЦ ИМПОРТА ===\n");
 
+        return importHistory;
+    }
+
+    /**
+     * Создание записи в истории импорта в отдельной транзакции
+     */
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    protected ImportHistory createImportHistoryRecord(MultipartFile file) {
+        ImportHistory importHistory = new ImportHistory(file.getOriginalFilename());
+        importHistory.setStatus(ImportStatus.IN_PROGRESS);
+        importHistory.setImportDate(LocalDateTime.now());
         return importHistoryRepository.save(importHistory);
+    }
+
+    /**
+     * Сохранение города в отдельной транзакции
+     */
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    protected void saveCityInSeparateTransaction(City city) {
+        cityService.saveCityWithValidation(city);
+    }
+
+    /**
+     * Обновление истории импорта при успехе
+     */
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    protected void updateImportHistorySuccess(ImportHistory importHistory, int processed, int imported) {
+        importHistory.setStatus(ImportStatus.COMPLETED);
+        importHistory.setRecordsProcessed(processed);
+        importHistory.setRecordsImported(imported);
+        importHistory.setErrorMessage(null);
+        importHistoryRepository.save(importHistory);
+    }
+
+    /**
+     * Обновление истории импорта при ошибке
+     */
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    protected void updateImportHistoryWithError(ImportHistory importHistory, int processed, int imported, List<String> errors) {
+        importHistory.setStatus(ImportStatus.FAILED);
+        importHistory.setRecordsProcessed(processed);
+        importHistory.setRecordsImported(imported);
+
+        String errorMessage = String.join("; ",
+                errors.subList(0, Math.min(errors.size(), 5)));
+        importHistory.setErrorMessage(errorMessage);
+
+        importHistoryRepository.save(importHistory);
+    }
+
+    /**
+     * Проверка бизнес-ограничений перед сохранением
+     */
+    private List<String> checkBusinessConstraints(List<City> cities) {
+        List<String> errors = new ArrayList<>();
+
+        // Проверка уникальности названий в рамках файла
+        Set<String> cityNames = new HashSet<>();
+        for (City city : cities) {
+            String name = city.getName();
+            if (cityNames.contains(name)) {
+                errors.add("Дублирующееся название города в файле: '" + name + "'");
+            }
+            cityNames.add(name);
+        }
+
+        // Проверка уникальности высоты над уровнем моря в рамках файла
+        Set<Long> heights = new HashSet<>();
+        for (City city : cities) {
+            Long height = city.getMetersAboveSeaLevel();
+            if (height != null) {
+                if (heights.contains(height)) {
+                    errors.add("Дублирующаяся высота над уровнем моря в файле: " + height);
+                }
+                heights.add(height);
+            }
+        }
+
+        // Проверка уникальности кода автомобиля в климатическом поясе в рамках файла
+        Set<String> climateCarCodePairs = new HashSet<>();
+        for (City city : cities) {
+            Long carCode = city.getCarCode();
+            Climate climate = city.getClimate();
+            if (carCode != null && climate != null) {
+                String key = climate + "_" + carCode;
+                if (climateCarCodePairs.contains(key)) {
+                    errors.add("Дублирующийся код автомобиля " + carCode + " в климатическом поясе " + climate + " в файле");
+                }
+                climateCarCodePairs.add(key);
+            }
+        }
+
+        return errors;
+    }
+
+    /**
+     * Проверка, является ли ошибка ошибкой бизнес-логики
+     */
+    private boolean isBusinessLogicError(Exception e) {
+        String message = e.getMessage().toLowerCase();
+        return message.contains("уже существует") ||
+                message.contains("управляет другим городом") ||
+                message.contains("уже используется") ||
+                message.contains("код автомобиля") ||
+                message.contains("климатическом поясе") ||
+                message.contains("высота над уровнем моря") ||
+                message.contains("губернатор");
     }
 
     private City parseCityFromCSV(String line, List<String> errors) {

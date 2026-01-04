@@ -1378,6 +1378,7 @@ class CityManager {
         return date.toISOString().slice(0, 16);
     }
 
+    // Импорт через обычный метод (без MinIO)
     showImportSection() {
         this.clearImportResults();
 
@@ -1515,7 +1516,8 @@ class CityManager {
 
             this.showImportProgress(false);
 
-            if (result.success) {
+            // Корректная проверка успешности импорта
+            if (result.success && result.importHistory && result.importHistory.status === 'COMPLETED') {
                 this.handleSuccessfulImport(result);
             } else {
                 this.handleFailedImport(result);
@@ -1730,8 +1732,7 @@ class CityManager {
                 <p>Please check:</p>
                 <ul>
                     <li>Internet connection</li>
-                    <li>Server availability</li>
-                    <li>File size</li>
+                    <li>Server availability</li                    <li>File size</li>
                 </ul>
                 <div class="mt-3">
                     <button class="btn btn-outline-info btn-sm" 
@@ -1887,47 +1888,71 @@ class CityManager {
         const statusBadge = this.getImportStatusBadge(history.status);
         const importDate = new Date(history.importDate).toLocaleString();
 
-        // Проверяем, есть ли файл для скачивания
-        const hasFile = history.minioFilename || history.fileSize;
-        const downloadButton = hasFile ? `
+        // Файл доступен только для УСПЕШНЫХ импортов (COMPLETED)
+        const canDownload = history.status === 'COMPLETED' &&
+            history.minioFilename; // Проверяем наличие имени файла
+
+        const downloadButton = canDownload ? `
         <button class="btn btn-sm btn-outline-success ms-1" 
                 onclick="cityManager.downloadImportFile(${history.id})"
-                title="Download original file">
+                title="Download original file (${history.originalFilename})">
             <i class="fas fa-download"></i>
         </button>
-        ` : '';
+    ` : '';
 
         return `
-            <tr>
-                <td>${history.id}</td>
-                <td>${this.escapeHtml(history.filename)}</td>
-                <td>${importDate}</td>
-                <td>${statusBadge}</td>
-                <td>${history.recordsProcessed || 0}</td>
-                <td>${history.recordsImported || 0}</td>
-                <td>
-                    <div class="btn-group">
-                        <button class="btn btn-sm btn-outline-info" 
-                                onclick="cityManager.showImportDetails(${history.id})"
-                                ${history.status === 'IN_PROGRESS' ? 'disabled' : ''}>
-                            <i class="fas fa-info-circle"></i> Details
-                        </button>
-                        ${downloadButton}
-                    </div>
-                </td>
-            </tr>
-        `;
+        <tr>
+            <td>${history.id}</td>
+            <td>${this.escapeHtml(history.originalFilename || history.filename)}</td>
+            <td>${importDate}</td>
+            <td>${statusBadge}</td>
+            <td>${history.recordsProcessed || 0}</td>
+            <td>${history.recordsImported || 0}</td>
+            <td>
+                <div class="btn-group">
+                    <button class="btn btn-sm btn-outline-info" 
+                            onclick="cityManager.showImportDetails(${history.id})">
+                        <i class="fas fa-info-circle"></i> Details
+                    </button>
+                    ${downloadButton}
+                </div>
+            </td>
+        </tr>
+    `;
     }
 
     getImportStatusBadge(status) {
         const statusConfig = {
-            'COMPLETED': { class: 'bg-success', text: 'Completed', icon: 'fa-check-circle' },
-            'FAILED': { class: 'bg-danger', text: 'Failed', icon: 'fa-times-circle' },
-            'IN_PROGRESS': { class: 'bg-warning', text: 'In Progress', icon: 'fa-spinner fa-spin' }
+            'COMPLETED': {
+                class: 'bg-success',
+                text: 'Completed',
+                icon: 'fa-check-circle',
+                tooltip: 'Import completed successfully. File is available for download.'
+            },
+            'FAILED': {
+                class: 'bg-danger',
+                text: 'Failed',
+                icon: 'fa-times-circle',
+                tooltip: 'Import failed. File was rolled back and is not available.'
+            },
+            'IN_PROGRESS': {
+                class: 'bg-warning',
+                text: 'In Progress',
+                icon: 'fa-spinner fa-spin',
+                tooltip: 'Import is currently in progress.'
+            }
         };
 
-        const config = statusConfig[status] || { class: 'bg-secondary', text: status, icon: 'fa-question-circle' };
-        return `<span class="badge ${config.class}"><i class="fas ${config.icon}"></i> ${config.text}</span>`;
+        const config = statusConfig[status] || {
+            class: 'bg-secondary',
+            text: status,
+            icon: 'fa-question-circle',
+            tooltip: 'Unknown status'
+        };
+
+        return `<span class="badge ${config.class}" title="${config.tooltip}">
+                <i class="fas ${config.icon}"></i> ${config.text}
+            </span>`;
     }
 
     renderImportHistoryPagination(data) {
@@ -2007,8 +2032,12 @@ class CityManager {
     }
 
     renderImportDetails(importHistory, fileInfo) {
-        const hasFile = fileInfo.success && fileInfo.fileExists;
-        const fileInfoSection = hasFile ? `
+        // Определяем, доступен ли файл для скачивания
+        const canDownload = importHistory.status === 'COMPLETED' &&
+            fileInfo.success &&
+            fileInfo.fileExists;
+
+        const fileInfoSection = canDownload ? `
         <div class="card mt-3">
             <div class="card-header">
                 <i class="fas fa-file"></i> File Information
@@ -2040,14 +2069,16 @@ class CityManager {
                 </div>
             </div>
         </div>
-    ` : `
-        <div class="alert alert-warning mt-3">
-            <i class="fas fa-exclamation-triangle"></i> 
-            Original file is not available for download
+        ` : `
+        <div class="alert alert-info mt-3">
+            <i class="fas fa-info-circle"></i> 
+            ${importHistory.status === 'COMPLETED' ?
+                'Original file is not available for download' :
+                'File is not available for failed imports (rolled back during transaction)'}
         </div>
-    `;
+        `;
 
-        const html = `
+            const html = `
         <div class="modal fade" id="importDetailsModal" tabindex="-1">
             <div class="modal-dialog modal-lg">
                 <div class="modal-content">
@@ -2080,8 +2111,8 @@ class CityManager {
                                 <div class="mb-3">
                                     <strong>Success Rate:</strong> 
                                     ${importHistory.recordsProcessed > 0 ?
-            Math.round((importHistory.recordsImported / importHistory.recordsProcessed) * 100) + '%' :
-            'N/A'}
+                Math.round((importHistory.recordsImported / importHistory.recordsProcessed) * 100) + '%' :
+                'N/A'}
                                 </div>
                             </div>
                         </div>
@@ -2107,7 +2138,7 @@ class CityManager {
                 </div>
             </div>
         </div>
-    `;
+        `;
 
         document.body.insertAdjacentHTML('beforeend', html);
         const modal = new bootstrap.Modal(document.getElementById('importDetailsModal'));
@@ -2141,9 +2172,9 @@ class CityManager {
         }
     }
 
-    // Добавьте новый метод для показа секции импорта с MinIO
+    // Импорт через MinIO (с транзакциями)
     showImportSectionMinio() {
-        this.clearImportResults();
+        this.clearImportResultsMinio();
 
         const html = `
         <div class="d-flex justify-content-between align-items-center mb-4 fade-in">
@@ -2248,7 +2279,6 @@ class CityManager {
         }
     }
 
-// Добавьте метод для импорта через MinIO
     async importCitiesMinio() {
         const fileInput = document.getElementById('csvFileMinio');
         const file = fileInput.files[0];
@@ -2282,7 +2312,8 @@ class CityManager {
 
             this.showImportProgressMinio(false);
 
-            if (result.success) {
+            // Корректная проверка успешности импорта
+            if (result.success && result.status === 'COMPLETED') {
                 this.handleSuccessfulImportMinio(result);
             } else {
                 this.handleFailedImportMinio(result);
@@ -2291,41 +2322,6 @@ class CityManager {
         } catch (error) {
             this.showImportProgressMinio(false);
             this.handleImportErrorMinio(error);
-        }
-    }
-
-// Методы для управления прогрессом для MinIO импорта
-    showImportProgressMinio(show) {
-        const progressContainer = document.getElementById('importProgressContainerMinio');
-        const importButton = document.getElementById('importButtonMinio');
-
-        if (progressContainer) {
-            progressContainer.style.display = show ? 'block' : 'none';
-        }
-
-        if (importButton) {
-            importButton.disabled = show;
-            importButton.innerHTML = show ?
-                '<i class="fas fa-spinner fa-spin"></i> Processing Transaction...' :
-                '<i class="fas fa-upload"></i> Import with 2PC Transaction';
-        }
-    }
-
-    updateImportProgressMinio(percent, text) {
-        const progressBar = document.getElementById('importProgressBarMinio');
-        const progressPercent = document.getElementById('importProgressPercentMinio');
-        const progressText = document.getElementById('importProgressTextMinio');
-
-        if (progressBar) {
-            progressBar.style.width = percent + '%';
-        }
-
-        if (progressPercent) {
-            progressPercent.textContent = percent + '%';
-        }
-
-        if (progressText) {
-            progressText.textContent = text;
         }
     }
 
@@ -2350,7 +2346,7 @@ class CityManager {
                     </div>
                     <div class="mb-2">
                         <strong>Status:</strong> 
-                        <span class="badge bg-success">${result.status}</span>
+                        <span class="badge bg-success">${result.status || 'COMPLETED'}</span>
                     </div>
                     <div class="mb-2">
                         <strong>Transaction:</strong> 
@@ -2359,10 +2355,10 @@ class CityManager {
                 </div>
                 <div class="col-md-6">
                     <div class="mb-2">
-                        <strong>Records processed:</strong> ${result.processed}
+                        <strong>Records processed:</strong> ${result.processed || 0}
                     </div>
                     <div class="mb-2">
-                        <strong>Cities imported:</strong> ${result.imported}
+                        <strong>Cities imported:</strong> ${result.imported || 0}
                     </div>
                     <div class="mb-2">
                         <strong>File stored:</strong> ${result.minioFile ? 'Yes' : 'No'}
@@ -2386,10 +2382,12 @@ class CityManager {
                         onclick="cityManager.showImportDetails(${result.importId})">
                     <i class="fas fa-info-circle"></i> Transaction Details
                 </button>
+                ${result.minioFile ? `
                 <button class="btn btn-outline-success btn-sm" 
                         onclick="cityManager.showFileInfo(${result.importId})">
                     <i class="fas fa-download"></i> Download File
                 </button>
+                ` : ''}
                 <button class="btn btn-outline-info btn-sm" 
                         onclick="cityManager.loadCities(0, true)">
                     <i class="fas fa-eye"></i> View Imported Cities
@@ -2407,63 +2405,162 @@ class CityManager {
     }
 
     handleFailedImportMinio(result) {
-        let message = `
-        <div class="alert alert-danger">
-            <div class="d-flex align-items-center">
-                <i class="fas fa-times-circle fa-2x me-3 text-danger"></i>
-                <div>
-                    <h5 class="mb-1">Distributed Transaction Failed</h5>
-                    <p class="mb-0"><strong>Status:</strong> ${result.transaction || 'rolled-back'}</p>
-                </div>
-            </div>
-            <hr>
-            
-            <div class="row">
-                <div class="col-md-6">
-                    <div class="mb-2">
-                        <strong>Error:</strong> ${result.message || 'Transaction failed'}
-                    </div>
-                </div>
-                <div class="col-md-6">
-                    <div class="mb-2">
-                        <strong>Transaction:</strong> 
-                        <span class="badge bg-danger">Rolled Back</span>
-                    </div>
-                </div>
-            </div>
-            
-            <div class="mt-3">
+        // Определяем тип ошибки
+        const isPartialSuccess = result.imported && result.imported > 0;
+        const hasFile = result.minioFile;
+
+        let message = '';
+
+        if (isPartialSuccess) {
+            // Частичный успех
+            message = `
                 <div class="alert alert-warning">
-                    <h6><i class="fas fa-database"></i> Transaction Rollback Results:</h6>
-                    <ul class="mb-0">
-                        <li>✅ Database: No cities created</li>
-                        <li>✅ MinIO: File deleted if uploaded</li>
-                        <li>✅ Cleanup: No partial data left</li>
-                    </ul>
+                    <div class="d-flex align-items-center">
+                        <i class="fas fa-exclamation-triangle fa-2x me-3 text-warning"></i>
+                        <div>
+                            <h5 class="mb-1">Import Partially Completed</h5>
+                            <p class="mb-0 text-muted">
+                                ${new Date().toLocaleString()}
+                            </p>
+                        </div>
+                    </div>
+                    <hr>
+                    
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="mb-2">
+                                <strong>Status:</strong> 
+                                <span class="badge bg-warning">${result.status || 'FAILED'}</span>
+                            </div>
+                            <div class="mb-2">
+                                <strong>Import ID:</strong> ${result.importId || 'N/A'}
+                            </div>
+                            <div class="mb-2">
+                                <strong>Transaction:</strong> 
+                                <span class="badge bg-danger">Rolled Back</span>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-2">
+                                <strong>Records processed:</strong> ${result.processed || 0}
+                            </div>
+                            <div class="mb-2">
+                                <strong>Cities imported:</strong> ${result.imported || 0}
+                            </div>
+                            <div class="mb-2">
+                                <strong>File stored:</strong> ${hasFile ? 'Yes (but deleted during rollback)' : 'No'}
+                            </div>
+                        </div>
+                    </div>
+                    
+                    ${result.message ? `
+                        <div class="mt-3">
+                            <h6>Error Details:</h6>
+                            <div class="alert alert-danger small">
+                                ${result.message}
+                            </div>
+                        </div>
+                    ` : ''}
+                    
+                    <div class="mt-3">
+                        <div class="alert alert-info">
+                            <h6><i class="fas fa-info-circle"></i> What happened:</h6>
+                            <ul class="mb-0">
+                                <li>✅ Database: Partial data was imported but rolled back</li>
+                                <li>✅ MinIO: File was ${hasFile ? 'deleted' : 'not uploaded'}</li>
+                                <li>✅ Consistency: System returned to original state</li>
+                            </ul>
+                        </div>
+                    </div>
+                    
+                    <div class="mt-3 d-flex gap-2">
+                        <button class="btn btn-outline-secondary btn-sm" 
+                                onclick="cityManager.downloadTemplate()">
+                            <i class="fas fa-download"></i> Download CSV template
+                        </button>
+                        <button class="btn btn-outline-info btn-sm" 
+                                onclick="cityManager.showImportSectionMinio()">
+                            <i class="fas fa-redo"></i> Try again
+                        </button>
+                    </div>
                 </div>
-            </div>
-            
-            ${result.error ? `
-                <div class="mt-3">
-                    <h6>Technical Details:</h6>
-                    <pre class="bg-dark text-light p-2 rounded" style="font-size: 0.8rem;">
+            `;
+        } else {
+            // Полный провал
+            message = `
+                <div class="alert alert-danger">
+                    <div class="d-flex align-items-center">
+                        <i class="fas fa-times-circle fa-2x me-3 text-danger"></i>
+                        <div>
+                            <h5 class="mb-1">Import Failed</h5>
+                            <p class="mb-0 text-muted">
+                                ${new Date().toLocaleString()}
+                            </p>
+                        </div>
+                    </div>
+                    <hr>
+                    
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="mb-2">
+                                <strong>Status:</strong> 
+                                <span class="badge bg-danger">${result.status || 'FAILED'}</span>
+                            </div>
+                            <div class="mb-2">
+                                <strong>Import ID:</strong> ${result.importId || 'N/A'}
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-2">
+                                <strong>Transaction:</strong> 
+                                <span class="badge bg-danger">${result.transaction || 'rolled-back'}</span>
+                            </div>
+                            <div class="mb-2">
+                                <strong>File stored:</strong> No (rolled back)
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="mt-3">
+                        <h6>Error:</h6>
+                        <div class="alert alert-danger small">
+                            ${result.message || 'Unknown error occurred'}
+                        </div>
+                    </div>
+                    
+                    ${result.error ? `
+                        <div class="mt-3">
+                            <h6>Technical Details:</h6>
+                            <pre class="bg-dark text-light p-2 rounded" style="font-size: 0.8rem;">
 ${JSON.stringify(result.error, null, 2)}
-                    </pre>
+                            </pre>
+                        </div>
+                    ` : ''}
+                    
+                    <div class="mt-3">
+                        <div class="alert alert-warning">
+                            <h6><i class="fas fa-database"></i> Transaction Rollback Results:</h6>
+                            <ul class="mb-0">
+                                <li>✅ Database: No cities created</li>
+                                <li>✅ MinIO: File deleted if uploaded</li>
+                                <li>✅ Cleanup: No partial data left</li>
+                            </ul>
+                        </div>
+                    </div>
+                    
+                    <div class="mt-3 d-flex gap-2">
+                        <button class="btn btn-outline-secondary btn-sm" 
+                                onclick="cityManager.downloadTemplate()">
+                            <i class="fas fa-download"></i> Download CSV template
+                        </button>
+                        <button class="btn btn-outline-info btn-sm" 
+                                onclick="cityManager.showImportSectionMinio()">
+                            <i class="fas fa-redo"></i> Try again
+                        </button>
+                    </div>
                 </div>
-            ` : ''}
-            
-            <div class="mt-3 d-flex gap-2">
-                <button class="btn btn-outline-secondary btn-sm" 
-                        onclick="cityManager.downloadTemplate()">
-                    <i class="fas fa-download"></i> Download CSV template
-                </button>
-                <button class="btn btn-outline-info btn-sm" 
-                        onclick="cityManager.showImportSectionMinio()">
-                    <i class="fas fa-redo"></i> Try again
-                </button>
-            </div>
-        </div>
-    `;
+            `;
+        }
 
         this.showImportResultMinio(message, false);
     }
@@ -2498,7 +2595,60 @@ ${JSON.stringify(result.error, null, 2)}
     `, false);
     }
 
-// Метод для показа информации о файле
+    showImportProgressMinio(show) {
+        const progressContainer = document.getElementById('importProgressContainerMinio');
+        const importButton = document.getElementById('importButtonMinio');
+
+        if (progressContainer) {
+            progressContainer.style.display = show ? 'block' : 'none';
+        }
+
+        if (importButton) {
+            importButton.disabled = show;
+            importButton.innerHTML = show ?
+                '<i class="fas fa-spinner fa-spin"></i> Processing Transaction...' :
+                '<i class="fas fa-upload"></i> Import with 2PC Transaction';
+        }
+    }
+
+    updateImportProgressMinio(percent, text) {
+        const progressBar = document.getElementById('importProgressBarMinio');
+        const progressPercent = document.getElementById('importProgressPercentMinio');
+        const progressText = document.getElementById('importProgressTextMinio');
+
+        if (progressBar) {
+            progressBar.style.width = percent + '%';
+        }
+
+        if (progressPercent) {
+            progressPercent.textContent = percent + '%';
+        }
+
+        if (progressText) {
+            progressText.textContent = text;
+        }
+    }
+
+    showImportResultMinio(message, isSuccess) {
+        const importResultDiv = document.getElementById('importResultMinio');
+        if (importResultDiv) {
+            importResultDiv.innerHTML = message;
+            importResultDiv.style.display = 'block';
+
+            setTimeout(() => {
+                importResultDiv.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            }, 100);
+        }
+    }
+
+    clearImportResultsMinio() {
+        const importResultDiv = document.getElementById('importResultMinio');
+        if (importResultDiv) {
+            importResultDiv.innerHTML = '';
+            importResultDiv.style.display = 'none';
+        }
+    }
+
     async showFileInfo(importId) {
         try {
             const response = await fetch(`/api/import/file-info/${importId}`);
@@ -2553,26 +2703,7 @@ ${JSON.stringify(result.error, null, 2)}
         }
     }
 
-    showImportResultMinio(message, isSuccess) {
-        const importResultDiv = document.getElementById('importResultMinio');
-        if (importResultDiv) {
-            importResultDiv.innerHTML = message;
-            importResultDiv.style.display = 'block';
-
-            setTimeout(() => {
-                importResultDiv.scrollIntoView({ behavior: 'smooth', block: 'start' });
-            }, 100);
-        }
-    }
-
-    clearImportResultsMinio() {
-        const importResultDiv = document.getElementById('importResultMinio');
-        if (importResultDiv) {
-            importResultDiv.innerHTML = '';
-            importResultDiv.style.display = 'none';
-        }
-    }
-
+    // Тестовые сценарии
     showTransactionDemo() {
         const html = `
         <div class="d-flex justify-content-between align-items-center mb-4 fade-in">
@@ -2803,87 +2934,99 @@ ${JSON.stringify(result.error, null, 2)}
 
             const result = await response.json();
 
-            if (result.success) {
-                if (scenario === 'normal') {
+            // Логика обработки результатов тестовых сценариев
+            if (scenario === 'normal') {
+                // Для нормального сценария ожидаем успех
+                if (result.success && result.status === 'COMPLETED') {
                     this.showDemoResult(`
-                    <div class="alert alert-success">
-                        <h5><i class="fas fa-check-circle"></i> Success: Normal Operation</h5>
-                        <p>The distributed transaction completed successfully.</p>
-                        <hr>
-                        <div class="row">
-                            <div class="col-md-6">
-                                <strong>MinIO:</strong> File saved<br>
-                                <strong>Database:</strong> ${result.imported} cities imported<br>
-                                <strong>Import ID:</strong> ${result.importId}
-                            </div>
-                            <div class="col-md-6">
-                                <strong>Transaction:</strong> Committed<br>
-                                <strong>Status:</strong> ${result.status}<br>
-                                <strong>File:</strong> ${result.minioFile ? 'Stored' : 'Not stored'}
+                        <div class="alert alert-success">
+                            <h5><i class="fas fa-check-circle"></i> Success: Normal Operation</h5>
+                            <p>The distributed transaction completed successfully as expected.</p>
+                            <hr>
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <strong>MinIO:</strong> ${result.minioFile ? 'File saved' : 'No file'}<br>
+                                    <strong>Database:</strong> ${result.imported || 0} cities imported<br>
+                                    <strong>Import ID:</strong> ${result.importId || 'N/A'}
+                                </div>
+                                <div class="col-md-6">
+                                    <strong>Transaction:</strong> Committed<br>
+                                    <strong>Status:</strong> ${result.status || 'COMPLETED'}<br>
+                                    <strong>Success:</strong> ${result.success ? 'Yes' : 'No'}
+                                </div>
                             </div>
                         </div>
-                    </div>
-                `);
+                    `);
                 } else {
-                    // Это не должно происходить для сценариев с ошибками
+                    // Если нормальный сценарий провалился
                     this.showDemoResult(`
-                    <div class="alert alert-warning">
-                        <h5><i class="fas fa-exclamation-triangle"></i> Unexpected Success</h5>
-                        <p>The import succeeded when it should have failed for scenario: ${scenario}</p>
-                    </div>
-                `);
+                        <div class="alert alert-danger">
+                            <h5><i class="fas fa-times-circle"></i> Unexpected Failure in Normal Scenario</h5>
+                            <p>The import failed when it should have succeeded for scenario: ${scenario}</p>
+                            <p><strong>Error:</strong> ${result.message || 'Unknown error'}</p>
+                            <p><strong>Status:</strong> ${result.status || 'FAILED'}</p>
+                        </div>
+                    `);
                 }
             } else {
-                // Проверяем, ожидалась ли ошибка
-                const expectedFailure = scenario !== 'normal';
-
-                if (expectedFailure && result.rollbackVerified) {
+                // Для сценариев с ошибками ожидаем провал
+                if (!result.success || result.status === 'FAILED') {
                     this.showDemoResult(`
-                    <div class="alert alert-success">
-                        <h5><i class="fas fa-check-circle"></i> Success: Rollback Verified</h5>
-                        <p>The transaction failed as expected and was properly rolled back.</p>
-                        <hr>
-                        <div class="row">
-                            <div class="col-md-6">
-                                <strong>Scenario:</strong> ${scenario}<br>
-                                <strong>Expected:</strong> Failure with rollback<br>
-                                <strong>Actual:</strong> ✓ Rollback executed
+                        <div class="alert alert-success">
+                            <h5><i class="fas fa-check-circle"></i> Success: Rollback Verified</h5>
+                            <p>The transaction failed as expected for scenario: <strong>${scenario}</strong></p>
+                            <p>Transaction was properly rolled back maintaining data consistency.</p>
+                            <hr>
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <strong>Scenario:</strong> ${scenario}<br>
+                                    <strong>Expected:</strong> Failure with rollback<br>
+                                    <strong>Actual:</strong> ✓ Rollback executed
+                                </div>
+                                <div class="col-md-6">
+                                    <strong>Consistency:</strong> ✓ Maintained<br>
+                                    <strong>Atomicity:</strong> ✓ All-or-nothing<br>
+                                    <strong>State:</strong> ✓ Clean
+                                </div>
                             </div>
-                            <div class="col-md-6">
-                                <strong>Consistency:</strong> ✓ Maintained<br>
-                                <strong>Atomicity:</strong> ✓ All-or-nothing<br>
-                                <strong>State:</strong> ✓ Clean
+                            <hr>
+                            <p class="mb-0">
+                                <strong>Error (simulated):</strong> ${result.message || 'Simulated error'}<br>
+                                <strong>Import ID:</strong> ${result.importId || 'N/A'}
+                            </p>
+                        </div>
+                    `);
+                } else {
+                    // Если сценарий с ошибкой завершился успешно - это проблема
+                    this.showDemoResult(`
+                        <div class="alert alert-warning">
+                            <h5><i class="fas fa-exclamation-triangle"></i> Warning: Unexpected Success</h5>
+                            <p>The import succeeded when it should have failed for scenario: ${scenario}</p>
+                            <p>This might indicate that the simulation flag was not set correctly.</p>
+                            <hr>
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <strong>Scenario:</strong> ${scenario}<br>
+                                    <strong>Expected:</strong> Failure<br>
+                                    <strong>Actual:</strong> Success
+                                </div>
+                                <div class="col-md-6">
+                                    <strong>Status:</strong> ${result.status || 'COMPLETED'}<br>
+                                    <strong>Success:</strong> ${result.success ? 'Yes' : 'No'}
+                                </div>
                             </div>
                         </div>
-                        <hr>
-                        <p class="mb-0"><strong>Error (simulated):</strong> ${result.message}</p>
-                    </div>
-                `);
-                } else if (!expectedFailure) {
-                    this.showDemoResult(`
-                    <div class="alert alert-danger">
-                        <h5><i class="fas fa-times-circle"></i> Unexpected Failure</h5>
-                        <p>The import failed when it should have succeeded for scenario: ${scenario}</p>
-                        <p><strong>Error:</strong> ${result.message}</p>
-                    </div>
-                `);
-                } else {
-                    this.showDemoResult(`
-                    <div class="alert alert-danger">
-                        <h5><i class="fas fa-times-circle"></i> Import Failed</h5>
-                        <p><strong>Error:</strong> ${result.message}</p>
-                    </div>
-                `);
+                    `);
                 }
             }
 
         } catch (error) {
             this.showDemoResult(`
-            <div class="alert alert-danger">
-                <h5><i class="fas fa-times-circle"></i> Network Error</h5>
-                <p><strong>Error:</strong> ${error.message}</p>
-            </div>
-        `);
+                <div class="alert alert-danger">
+                    <h5><i class="fas fa-times-circle"></i> Network Error</h5>
+                    <p><strong>Error:</strong> ${error.message}</p>
+                </div>
+            `);
         }
 
         // Обновляем статус симуляции

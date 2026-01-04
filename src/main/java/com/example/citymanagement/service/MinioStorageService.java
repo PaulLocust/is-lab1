@@ -6,10 +6,12 @@ import io.minio.GetObjectArgs;
 import io.minio.RemoveObjectArgs;
 import io.minio.BucketExistsArgs;
 import io.minio.MakeBucketArgs;
+import io.minio.errors.ErrorResponseException;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
+import java.io.FileNotFoundException;
 import java.io.InputStream;
 import java.util.UUID;
 
@@ -83,12 +85,29 @@ public class MinioStorageService {
     }
 
     public void deleteFile(String objectName) throws Exception {
-        minioClient.removeObject(
-                RemoveObjectArgs.builder()
-                        .bucket(bucketName)
-                        .object(objectName)
-                        .build()
-        );
-        System.out.println("Файл удален из MinIO: " + objectName);
+        try {
+            // Удаляем файл
+            minioClient.removeObject(
+                    RemoveObjectArgs.builder()
+                            .bucket(bucketName)
+                            .object(objectName)
+                            .build()
+            );
+            System.out.println("Файл удален из MinIO: " + objectName);
+
+        } catch (ErrorResponseException e) {
+            // Проверяем, является ли ошибка "файл не найден"
+            if (e.errorResponse().code().equals("NoSuchKey")) {
+                System.out.println("Файл не найден в MinIO, ничего не удалено: " + objectName);
+                throw new FileNotFoundException("Файл не найден в MinIO: " + objectName);
+            } else {
+                // Другая ошибка MinIO
+                throw e;
+            }
+        } catch (Exception e) {
+            System.err.println("Ошибка при удалении файла из MinIO: " + e.getMessage());
+            throw e;
+        }
     }
+
 }
