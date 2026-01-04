@@ -59,7 +59,7 @@ dependencies {
     // AOP для логирования
     implementation("org.springframework.boot:spring-boot-starter-aop")
 
-    // EclipseLink L2 Cache (вместо Infinispan)
+    // EclipseLink L2 Cache
     implementation("org.eclipse.persistence:org.eclipse.persistence.jpa.jpql:4.0.2")
 
     // Для работы с файлами

@@ -28,43 +28,81 @@ public class ImportService2PC {
     @Autowired
     private ImportHistoryRepository importHistoryRepository;
 
+    // Флаги для симуляции сбоев
+    private static volatile boolean simulateMinioFailure = false;
+    private static volatile boolean simulateDbFailure = false;
+    private static volatile boolean simulateBusinessError = false;
+    private static volatile int failAtStep = 0; // 0 = не симулировать
+
     @Transactional
-    public ImportHistory importCitiesWithTransaction(MultipartFile file) {
+    public ImportHistory importCitiesWithTransaction(MultipartFile file, boolean testMode, String testScenario) {
+        System.out.println("=== STARTING IMPORT TRANSACTION ===");
+        if (testMode) {
+            System.out.println("TEST MODE: " + testScenario);
+        }
+
         String minioFilename = null;
         ImportHistory importHistory = null;
 
         try {
             // === ФАЗА 1: ПОДГОТОВКА ===
-            System.out.println("=== ФАЗА 1: Подготовка транзакции ===");
+            System.out.println("Phase 1: Preparation");
 
             // 1. Сохраняем файл в MinIO
-            minioFilename = minioStorageService.uploadFile(file);
+            System.out.println("Step 1: Uploading to MinIO...");
 
-            // 2. Создаем запись об импорте в БД
+            if (simulateMinioFailure) {
+                System.out.println("SIMULATION: MinIO failure triggered!");
+                throw new RuntimeException("Simulated MinIO storage failure - storage unavailable");
+            }
+
+            minioFilename = minioStorageService.uploadFile(file);
+            System.out.println("✓ File uploaded to MinIO: " + minioFilename);
+
+            // 2. Создаем запись в БД
+            System.out.println("Step 2: Creating database record...");
+
+            if (simulateDbFailure) {
+                System.out.println("SIMULATION: Database failure triggered!");
+                throw new RuntimeException("Simulated database failure - connection lost");
+            }
+
             importHistory = new ImportHistory();
             importHistory.setFilename(file.getOriginalFilename());
-            importHistory.setMinioFilename(minioFilename);
             importHistory.setOriginalFilename(file.getOriginalFilename());
+            importHistory.setMinioFilename(minioFilename);
             importHistory.setFileSize(file.getSize());
             importHistory.setStatus(ImportStatus.IN_PROGRESS);
-            importHistory = importHistoryRepository.save(importHistory);
+            importHistory.setImportDate(LocalDateTime.now());
 
-            System.out.println("✓ Файл сохранен в MinIO: " + minioFilename);
-            System.out.println("✓ Запись создана в БД: ID=" + importHistory.getId());
+            importHistory = importHistoryRepository.save(importHistory);
+            System.out.println("✓ Database record created: ID=" + importHistory.getId());
 
             // === ФАЗА 2: КОММИТ ===
-            System.out.println("=== ФАЗА 2: Выполнение коммита ===");
+            System.out.println("Phase 2: Commit operations");
 
-            // 3. Парсим и сохраняем города
+            // 3. Симуляция ошибки бизнес-логики между операциями
+            if (simulateBusinessError) {
+                System.out.println("SIMULATION: Business logic error triggered between operations!");
+                System.out.println("State before error:");
+                System.out.println("  - MinIO: File uploaded (" + minioFilename + ")");
+                System.out.println("  - Database: Record created (ID=" + importHistory.getId() + ")");
+                System.out.println("  - Next step: Would process data and save cities");
+
+                throw new RuntimeException("Simulated business logic error - something went wrong between MinIO and DB operations");
+            }
+
+            // 4. Парсим и сохраняем данные
+            System.out.println("Step 3: Processing and saving data...");
             List<String> errors = new ArrayList<>();
             List<City> cities = parseCitiesFromFile(file, errors);
 
             if (!errors.isEmpty()) {
-                throw new RuntimeException("Ошибки валидации: " + String.join("; ", errors.subList(0, Math.min(errors.size(), 5))));
+                throw new RuntimeException("Validation errors: " + String.join("; ", errors.subList(0, Math.min(errors.size(), 3))));
             }
 
             if (cities.isEmpty()) {
-                throw new RuntimeException("Нет данных для импорта");
+                throw new RuntimeException("No valid data found in file");
             }
 
             int importedCount = 0;
@@ -72,34 +110,93 @@ public class ImportService2PC {
                 try {
                     cityService.saveCityWithValidation(city);
                     importedCount++;
-                    System.out.println("✓ Город сохранен: " + city.getName());
+                    System.out.println("✓ City saved: " + city.getName());
                 } catch (Exception e) {
-                    throw new RuntimeException("Ошибка сохранения города '" + city.getName() + "': " + e.getMessage(), e);
+                    throw new RuntimeException("Error saving city '" + city.getName() + "': " + e.getMessage(), e);
                 }
             }
 
-            // 4. Обновляем статус импорта
+            // 5. Обновляем статус
+            System.out.println("Step 4: Finalizing transaction...");
             importHistory.setStatus(ImportStatus.COMPLETED);
             importHistory.setRecordsProcessed(cities.size());
             importHistory.setRecordsImported(importedCount);
             importHistory = importHistoryRepository.save(importHistory);
 
-            System.out.println("=== ИМПОРТ УСПЕШЕН ===");
-            System.out.println("Обработано: " + cities.size() + " записей");
-            System.out.println("Импортировано: " + importedCount + " городов");
+            System.out.println("=== IMPORT COMPLETED SUCCESSFULLY ===");
+            System.out.println("Summary:");
+            System.out.println("  - MinIO: File saved (" + minioFilename + ")");
+            System.out.println("  - Database: " + importedCount + " cities imported");
+            System.out.println("  - Transaction: COMMITTED");
 
             return importHistory;
 
         } catch (Exception e) {
             // === ОТКАТ ТРАНЗАКЦИИ ===
-            System.err.println("=== ОШИБКА ИМПОРТА, ВЫПОЛНЯЮ ОТКАТ ===");
-            System.err.println("Причина: " + e.getMessage());
-            e.printStackTrace();
+            System.err.println("=== IMPORT FAILED, INITIATING ROLLBACK ===");
+            System.err.println("Error: " + e.getMessage());
+
+            // Логируем состояние перед откатом
+            System.err.println("State before rollback:");
+            System.err.println("  - MinIO file: " + (minioFilename != null ? minioFilename : "not uploaded"));
+            System.err.println("  - DB record: " + (importHistory != null && importHistory.getId() != null ?
+                    "exists (ID=" + importHistory.getId() + ")" : "not created"));
 
             rollbackTransaction(minioFilename, importHistory);
 
-            throw new RuntimeException("Импорт отменен. Все изменения откачены. Причина: " + e.getMessage(), e);
+            System.err.println("=== ROLLBACK COMPLETED ===");
+            System.err.println("Expected final state:");
+            System.err.println("  - MinIO: " + (minioFilename != null ? "file deleted" : "no file"));
+            System.err.println("  - Database: " + (importHistory != null ? "record deleted" : "no record"));
+            System.err.println("  - Cities: none created");
+
+            throw new RuntimeException("Import failed and was rolled back: " + e.getMessage(), e);
         }
+    }
+
+    /**
+     * Метод для обычного импорта (без тестов)
+     */
+    @Transactional
+    public ImportHistory importCitiesWithTransaction(MultipartFile file) {
+        // Сбрасываем все флаги симуляции
+        resetSimulationFlags();
+        return importCitiesWithTransaction(file, false, "Normal operation");
+    }
+
+    /**
+     * Методы для управления симуляцией сбоев
+     */
+    public void simulateMinioFailure(boolean simulate) {
+        simulateMinioFailure = simulate;
+        System.out.println("MinIO failure simulation: " + (simulate ? "ENABLED" : "DISABLED"));
+    }
+
+    public void simulateDbFailure(boolean simulate) {
+        simulateDbFailure = simulate;
+        System.out.println("Database failure simulation: " + (simulate ? "ENABLED" : "DISABLED"));
+    }
+
+    public void simulateBusinessError(boolean simulate) {
+        simulateBusinessError = simulate;
+        System.out.println("Business error simulation: " + (simulate ? "ENABLED" : "DISABLED"));
+    }
+
+    public void resetSimulationFlags() {
+        simulateMinioFailure = false;
+        simulateDbFailure = false;
+        simulateBusinessError = false;
+        failAtStep = 0;
+        System.out.println("All simulation flags reset");
+    }
+
+    public String getSimulationStatus() {
+        return String.format(
+                "Simulation status: MinIO=%s, DB=%s, BusinessError=%s",
+                simulateMinioFailure ? "FAILURE" : "OK",
+                simulateDbFailure ? "FAILURE" : "OK",
+                simulateBusinessError ? "ERROR" : "OK"
+        );
     }
 
     private void rollbackTransaction(String minioFilename, ImportHistory importHistory) {
